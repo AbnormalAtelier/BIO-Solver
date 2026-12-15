@@ -1,0 +1,5 @@
+build/
+fvm
+*.vtk
+third_party/
+__pycache__/

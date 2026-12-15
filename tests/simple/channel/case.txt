@@ -1,0 +1,20 @@
+# laminar channel flow on triangles: height 1, mean velocity 1, Re = rho U H / mu = 1.
+# Fully developed downstream of the inlet: u = 6 y (1 - y), v = 0, dp/dx = -12.
+solver simple
+mesh   ../../meshes/channel.msh
+output result.vtk
+
+rho 1.0
+mu  1.0
+
+alphaU 0.7
+alphaP 0.3
+outerIter 2000
+outerTolerance 1e-6
+tolerance 1e-3
+maxIter 1000
+
+patch left   inlet 1 0
+patch right  outlet 0
+patch top    wall
+patch bottom wall

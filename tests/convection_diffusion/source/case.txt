@@ -1,0 +1,19 @@
+# convection-diffusion with a non-zero source: div(gamma grad phi) - div(rho u phi) = source
+# phi = 0 at left and right, flow along +x, Pe = rho*u*L/gamma = 5, source = 1. Exact:
+#   phi = -(s/(rho u)) (x - (e^(Pe x) - 1) / (e^Pe - 1))        (negative: a positive source lowers phi)
+solver   convectionDiffusion
+mesh   ../../meshes/quads.msh
+output result.vtk
+
+gamma    0.2
+rho      1.0
+velocity 1.0 0.0
+source   1.0
+tolerance 1e-12
+maxIter 10000
+nonOrthCorrectors 1
+
+patch left   fixedValue 0
+patch right  fixedValue 0
+patch top    zeroGradient
+patch bottom zeroGradient
