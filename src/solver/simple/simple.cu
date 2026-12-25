@@ -1,6 +1,7 @@
 #include "amg.h"
 #include "fvm_common.cuh"
 #include "linear.h"
+#include "momentum.h"
 #include "simple.h"
 
 /* a scaled residual above this (or one that is not finite) means SIMPLE has diverged: stop instead of iterating on */
@@ -191,7 +192,20 @@ assemblePressureCorrection(Dev m, double rho, const double *F, // fluxes from co
     b[cell] = rhs;
 }
 
-static __global__ void correct(Dev m, double rho, double alphaP,
+/* History stores the actual relaxed step (alpha * V), not V: alpha is already
+   included in the SIMPLE candidate. Do not multiply by alpha a second time. */
+static __global__ void momentumPredictor(int n, double beta, const double *uOld, const double *vOld,
+                                         double *u, double *v, double *stepU, double *stepV) {
+    int cell = blockIdx.x * blockDim.x + threadIdx.x;
+    if (cell >= n)
+        return;
+    stepU[cell] = simpleMomentumStep(beta, stepU[cell], u[cell] - uOld[cell]);
+    stepV[cell] = simpleMomentumStep(beta, stepV[cell], v[cell] - vOld[cell]);
+    u[cell] = uOld[cell] + stepU[cell];
+    v[cell] = vOld[cell] + stepV[cell];
+}
+
+static __global__ void correct(Dev m, double rho, double alphaP, double beta, double *stepP,
                                const double *aPu, // aPout from assembleMomentum
                                const double *pc,  // p' from the CG solve
                                const double *gpcx,
@@ -223,7 +237,12 @@ static __global__ void correct(Dev m, double rho, double alphaP,
     double dp = m.vol[cell] / aPu[cell];
     u[cell] -= dp * gpcx[cell];
     v[cell] -= dp * gpcy[cell];
-    p[cell] += alphaP * pc[cell];
+    double increment = alphaP * pc[cell];
+    if (beta > 0) {
+        increment = simpleMomentumStep(beta, stepP[cell], increment);
+        stepP[cell] = increment;
+    }
+    p[cell] += increment;
 }
 
 /* least-squares gradients of u and v: gradK in fvm_common.cu (same weights) for both components at once, with
@@ -307,6 +326,10 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc, 
     /* fields (start at 0), per-cell work arrays, per-face fluxes */
     double *u = ALLOC_D(n), *v = ALLOC_D(n), *p = ALLOC_D(n);
     double *uOld = ALLOC_D(n), *vOld = ALLOC_D(n), *pOld = ALLOC_D(n);
+    /* ALLOC_D zeroes storage: first history update is (1 - beta) times the candidate step. */
+    double *stepU = c->momentumBeta > 0 ? ALLOC_D(n) : nullptr;
+    double *stepV = c->momentumBeta > 0 ? ALLOC_D(n) : nullptr;
+    double *stepP = c->momentumBeta > 0 ? ALLOC_D(n) : nullptr;
     double *dpdx = ALLOC_D(n), *dpdy = ALLOC_D(n), *aPu = ALLOC_D(n);
     double *bu = ALLOC_D(n), *bv = ALLOC_D(n), *bp = ALLOC_D(n);
     double *pc = ALLOC_D(n), *gpcx = ALLOC_D(n), *gpcy = ALLOC_D(n);
@@ -333,6 +356,7 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc, 
     double refU = 0, refV = 0, refM = 0;
     double scU = 1, scV = 1, scM = 1;
     int missedMom = 0, missedP = 0; /* inner solves that stopped short of their tolerance: reported once, at the end */
+    long long innerU = 0, innerV = 0, innerP = 0;
     int it;
     for (it = 1; it <= c->outerIter; ++it) {
         CK(cudaMemcpy(uOld, u, bytes, cudaMemcpyDeviceToDevice));
@@ -360,10 +384,14 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc, 
         double r0V = linearResidual(Lv, bv, v, &resV);
         double tolU = fmax(c->tol * r0U, 1e-13), tolV = fmax(c->tol * r0V, 1e-13);
         double rel;
-        linearSolveBiCGStab(Lu, bu, u, tolU, c->maxIter, &rel);
+        innerU += linearSolveBiCGStab(Lu, bu, u, tolU, c->maxIter, &rel);
         missedMom += !(rel <= tolU);
-        linearSolveBiCGStab(Lv, bv, v, tolV, c->maxIter, &rel);
+        innerV += linearSolveBiCGStab(Lv, bv, v, tolV, c->maxIter, &rel);
         missedMom += !(rel <= tolV);
+        if (c->momentumBeta > 0) {
+            momentumPredictor<<<blocks(n), TPB>>>(n, c->momentumBeta, uOld, vOld, u, v, stepU, stepV);
+            CK_LAUNCH();
+        }
 
         /* 4. face fluxes F* (Rhie-Chow) */
         computeFlux<<<blocks(n), TPB>>>(dU, c->rho, c->alphaU, u, v, uOld, vOld, p, dpdx, dpdy, aPu, F);
@@ -387,6 +415,8 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc, 
                     "error: SIMPLE diverged at iteration %d: residuals u %.3e v %.3e mass %.3e (limit %.0e); "
                     "lower alphaU and alphaP. No result is written\n",
                     it, scU, scV, scM, DIVERGED_RESIDUAL);
+            printf("SIMPLE work: outer %d inner_u %lld inner_v %lld inner_p %lld inner_total %lld\n",
+                   it, innerU, innerV, innerP, innerU + innerV + innerP);
             exit(1);
         }
         /* Jacobi, not ILU(0): the ILU triangular solves were 80% of the run time (flat plate, 8400 cells) */
@@ -394,14 +424,14 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc, 
         /* p' starts from 0, so pTol is relative to the starting residual, like OpenFOAM's relTol. It can be
            much looser than the momentum tolerance: the next outer iteration replaces most of p' anyway */
         if (amg)
-            amgSolve(amg, valP, bp, pc, &rel);
+            innerP += amgSolve(amg, valP, bp, pc, &rel);
         else
-            linearSolveCGJacobi(Lp, bp, pc, c->pTol, c->maxIter, &rel);
+            innerP += linearSolveCGJacobi(Lp, bp, pc, c->pTol, c->maxIter, &rel);
         missedP += !(rel <= c->pTol);
 
         /* 6. correct F, u, v, p */
         launchGrad(&dC, pc, gpcx, gpcy);
-        correct<<<blocks(n), TPB>>>(dC, c->rho, c->alphaP, aPu, pc, gpcx, gpcy, F, u, v, p);
+        correct<<<blocks(n), TPB>>>(dC, c->rho, c->alphaP, c->momentumBeta, stepP, aPu, pc, gpcx, gpcy, F, u, v, p);
         CK_LAUNCH();
 
         /* 7. convergence: the scaled residuals decide; the relative changes
@@ -424,6 +454,8 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc, 
     else
         printf("SIMPLE converged in %d iterations: residuals u %.3e  v %.3e  mass %.3e\n", it, scU, scV, scM);
     int iters = it > c->outerIter ? c->outerIter : it;
+    printf("SIMPLE work: outer %d inner_u %lld inner_v %lld inner_p %lld inner_total %lld\n",
+           iters, innerU, innerV, innerP, innerU + innerV + innerP);
     if (missedMom || missedP)
         fprintf(stderr,
                 "warning: SIMPLE inner solves stopped before reaching 'tolerance' (maxIter %d): %d of %d momentum, "
@@ -440,7 +472,7 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc, 
     if (amg)
         amgDestroy(amg);
     const void *toFree[] = {u,  v,    p,    uOld, vOld, pOld, dpdx, dpdy, aPu,  bu,   bv,  bp,
-                            pc, gpcx, gpcy, gux,  guy,  gvx,  gvy,  F,    valU, valV, valP};
+                            pc, gpcx, gpcy, gux,  guy,  gvx,  gvy,  F,    valU, valV, valP, stepU, stepV, stepP};
     for (size_t i = 0; i < sizeof toFree / sizeof toFree[0]; ++i)
         cudaFree((void *)toFree[i]);
     csrDestroy(&A);

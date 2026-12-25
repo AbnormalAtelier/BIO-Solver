@@ -1,0 +1,24 @@
+# laminar flat-plate boundary layer (CA3 Problem 2.3): Lx = 12, Ly = 2, U_inf = 0.1, nu = 0.001 (Re_L = 1200)
+# full Navier-Stokes, so the top is an open (zero-pressure) boundary instead of u = U_inf, v = 0.
+# The inlet is 2 ahead of the plate (x = -2), so the flow can respond to the plate before it gets there.
+solver simple
+mesh /home/huinker/Coding/fvm/tests/meshes/flat_plate_fine.msh
+output /home/huinker/Coding/fvm/benchmarks/momentum-simple-2026-12-25/reynolds-sweep/Re-1200/beta-0.25/result.vtk
+
+rho 1.0
+mu  0.001               # nu = mu / rho
+
+alphaU 0.7
+alphaP 0.3
+outerIter 30000
+outerTolerance 1e-6
+tolerance 1e-3
+maxIter 1000
+
+patch left inlet 0.099999999999999992 0
+patch upstream symmetry   # y = 0 ahead of the plate (x < 0): free stream, no wall
+patch bottom   wall       # the plate (0 <= x <= 12): no slip
+patch top      outlet 0   # free stream leaves / enters here
+patch right    outlet 0
+
+momentumBeta 0.25

@@ -61,6 +61,66 @@ Details are in the README of each folder:
 - NVIDIA AmgX (optional): algebraic multigrid for SIMPLE's pressure solve (`pSolver amg`). `./build.sh amgx`
   downloads and builds it for you; that needs `git` and `cmake`.
 
+## Momentum-relaxation experiment: failed
+
+**Momentum relaxation failed as a robust, general-purpose improvement to SIMPLE.**
+Some cases ran faster, but the gains were inconsistent and momentum caused
+divergence where ordinary under-relaxation on `main` converged. Ordinary SIMPLE
+remains the default (`momentumBeta 0`); the momentum implementation is retained
+on this experimental branch for reference.
+
+The experiment averages already-relaxed velocity-predictor and pressure updates
+with a history coefficient `momentumBeta`. Pressure-projection corrections to
+velocity and face flux remain full-strength. This is momentum on SIMPLE
+fixed-point updates, not a loss-function gradient.
+
+### Fine-mesh Reynolds-number sweep
+
+33,600 cells, plate length \(L=12\), kinematic viscosity \(\nu=0.001\).
+Reynolds number is \(Re_L=U_\infty L/\nu\); the four inlet speeds are approximately
+0.1, 4.1667, 8.3333 and 20.8333.
+Every configuration uses \(\alpha_U=0.7\), \(\alpha_P=0.3\),
+`outerTolerance 1e-6`, `tolerance 1e-3`, `pTolerance 0.1`,
+`maxIter 1000` and a 30,000 outer-iteration cap.
+
+One timed fresh-process run per configuration on an RTX 4060 Laptop GPU,
+run sequentially with configuration order rotated between Reynolds numbers.
+Wall time includes startup, mesh input, solving and final VTK output when
+successful. Main is commit `b5811c6`, with only passive iteration counters added.
+
+| \(Re_L\) | Method | Wall (s) | Outer | Inner \(u\) | Inner \(v\) | Inner pressure | Inner total | Status |
+|---:|---|---:|---:|---:|---:|---:|---:|---|
+| 1,200 | Main, no momentum | 99.53 | 14,105 | 16,097 | 43,088 | 2,360,540 | 2,419,725 | Converged |
+| 1,200 | \(\beta=0.25\) | 102.38 | 14,403 | 16,415 | 43,969 | 2,439,530 | 2,499,914 | Converged |
+| 1,200 | \(\beta=0.5\) | 100.99 | 14,517 | 16,715 | 44,714 | 2,385,720 | 2,447,149 | Converged |
+| 50,000 | Main, no momentum | 35.18 | 3,267 | 11,865 | 17,859 | 867,750 | 897,474 | Converged |
+| 50,000 | \(\beta=0.25\) | 34.41 | 3,261 | 11,925 | 17,809 | 840,730 | 870,464 | Converged |
+| 50,000 | \(\beta=0.5\) | 3.43 | 522 | 4,355 | 4,915 | 46,910 | 56,180 | **Diverged** |
+| 100,000 | Main, no momentum | 29.97 | 2,489 | 9,906 | 13,426 | 752,260 | 775,592 | Converged |
+| 100,000 | \(\beta=0.25\) | 28.91 | 2,500 | 10,454 | 14,042 | 714,980 | 739,476 | Converged |
+| 100,000 | \(\beta=0.5\) | 4.03 | 567 | 4,950 | 5,434 | 60,580 | 70,964 | **Diverged** |
+| 250,000 | Main, no momentum | 23.35 | 1,750 | 9,373 | 9,796 | 589,490 | 608,659 | Converged |
+| 250,000 | \(\beta=0.25\) | 5.00 | 341 | 2,545 | 2,612 | 115,760 | 120,917 | **Diverged** |
+| 250,000 | \(\beta=0.5\) | 3.97 | 513 | 4,519 | 4,825 | 63,730 | 73,074 | **Diverged** |
+
+- Diverged times are **time to failure**, not speedups. Counts include work in
+  the final, partially completed outer iteration.
+- Inner counts are cumulative solver-returned Krylov iterations. CG and
+  BiCGStab iterations have different costs; their sum is not time-weighted.
+- Main converged in all four cases. Beta 0.25 saved only 2.2% and 3.5% wall time
+  at Reynolds numbers 50,000 and 100,000, respectively, and failed at 250,000.
+  Beta 0.5 failed at all three higher Reynolds numbers.
+- Convergence is not validation: high-Reynolds converged solutions exceeded
+  the existing 15% Blasius-error threshold (17.82–18.18% error). Converged
+  momentum runs also failed the strict absolute \(10^{-6}\) field-agreement
+  check against main at these stopping tolerances.
+
+The earlier coarse-plate and doubled-inlet-velocity tests did show speedups,
+but this broader sweep did not support momentum as a reliable replacement.
+Full methodology, accuracy differences and raw data:
+[sweep report](benchmarks/momentum-simple-2026-12-25/SWEEP.md),
+[earlier experiments](benchmarks/momentum-simple-2026-12-25/REPORT.md).
+
 ## Build and run
     ./build.sh                              # compiles everything under src/ into ./fvm
     ./fvm tests/diffusion/poisson/case.txt  # writes tests/diffusion/poisson/result.vtk

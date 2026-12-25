@@ -25,6 +25,10 @@ What each check guards:
 | `channel_half` (turned 30 degrees, `symmetry`) | the same, in the channel's frame | 0.004 | 0.01 | `symmetry` did not exist |
 | `flat_plate` (`--long`) | Blasius displacement thickness at x = 3, 6, 10 (relative) | 0.106 | 0.15 | 0.53 with the inlet on the leading edge |
 | `cavity alphaU 0.5 = 0.7` | `same`: the cavity at `alphaU 0.5` against the `alphaU 0.7` run | 1e-8 | 1e-6 | 0.013 without Majumdar's correction |
+| `momentum` | C99 unit test: zero history, signed updates, recurrence and a single application of alpha | exact / roundoff | 1e-15 | - |
+| `cavity momentumBeta 0 = default` | `same`: explicit zero history coefficient preserves the default answer | 0 | 1e-12 | - |
+| `cavity momentumBeta 0.5 = default` | `same`: history relaxation converges to the same answer | 1.4e-7 | 1e-6 | - |
+| invalid `momentumBeta` | negative, 1, NaN and infinity must be rejected | - | - | - |
 | `cavity pSolver amg = cg` | `same`: the cavity with AmgX against the CG run (skipped if `./fvm` has no AmgX) | 3e-8 | 1e-5 | - |
 | `order-simple` | the cavity on 20x20 and 40x40 meshes from `quads.geo`, error ratio (needs `gmsh`) | 2.06 | 1.6 .. 2.5 | first-order upwind: about 2 |
 | `simple-diverged` | the cavity with `alphaU 0.9` diverges: must stop early with an error, no result | - | - | - |

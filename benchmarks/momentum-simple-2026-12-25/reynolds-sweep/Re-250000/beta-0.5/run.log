@@ -1,0 +1,20 @@
+error: SIMPLE diverged at iteration 513: residuals u 5.877e+06 v 7.301e+06 mass 1.926e+05 (limit 1e+06); lower alphaU and alphaP. No result is written
+mesh: 33600 cells, 34001 nodes, patches: upstream(80 faces) bottom(200 faces) right(120 faces) top(280 faces) left(120 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  upstream   symmetry U.n = 0, no shear, p zeroGradient
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      outlet   dU/dn = (0, 0), p = 0
+  top        outlet   dU/dn = (0, 0), p = 0
+  left       inlet    U = (20.8333, 0), p zeroGradient
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 4.798e-01  v 3.772e-01  mass 1.016e-01  |  change u 1.215e-02  v 6.970e-02  p 2.007e-01
+SIMPLE iter   100  res u 5.611e-01  v 3.767e-01  mass 1.848e-01  |  change u 8.173e-03  v 1.061e-01  p 2.216e-01
+SIMPLE iter   150  res u 8.258e-01  v 3.160e-01  mass 4.384e-01  |  change u 9.958e-03  v 1.360e-01  p 2.521e-01
+SIMPLE iter   200  res u 1.218e+00  v 2.522e-01  mass 9.284e-01  |  change u 9.341e-03  v 8.849e-02  p 1.937e-01
+SIMPLE iter   250  res u 2.189e+00  v 3.381e-01  mass 1.938e+00  |  change u 7.088e-03  v 1.072e-01  p 3.495e-01
+SIMPLE iter   300  res u 4.835e+00  v 9.531e-01  mass 4.522e+00  |  change u 1.024e-02  v 2.520e-01  p 4.510e-01
+SIMPLE iter   350  res u 1.057e+01  v 2.520e+00  mass 1.041e+01  |  change u 1.731e-02  v 5.806e-01  p 5.562e-01
+SIMPLE iter   400  res u 2.333e+01  v 7.385e+00  mass 2.542e+01  |  change u 3.019e-02  v 6.172e-01  p 3.086e-01
+SIMPLE iter   450  res u 3.349e+01  v 1.631e+01  mass 3.893e+01  |  change u 1.031e-01  v 8.853e-01  p 9.242e-01
+SIMPLE iter   500  res u 4.314e+01  v 2.355e+01  mass 5.205e+01  |  change u 9.408e-02  v 6.518e-01  p 4.620e-01
+SIMPLE work: outer 513 inner_u 4519 inner_v 4825 inner_p 63730 inner_total 73074

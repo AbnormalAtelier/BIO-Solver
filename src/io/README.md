@@ -83,6 +83,7 @@ The source term has the same sign convention in both scalar solvers: `source` is
     mu  0.01                # dynamic viscosity, required
     alphaU 0.7              # under-relaxation of velocity (default 0.7)
     alphaP 0.3              # under-relaxation of pressure (default 0.3)
+    momentumBeta 0          # update history, 0 <= beta < 1 (default 0: ordinary SIMPLE)
     outerIter 2000          # maximum number of SIMPLE iterations (default 1000)
     outerTolerance 1e-6     # stop once the scaled residuals are below this (default 1e-6)
     tolerance 1e-3          # inner solves: reduce their starting residual by this factor

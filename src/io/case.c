@@ -96,6 +96,10 @@ void readCase(const char *path, Case *c) {
             if (sscanf(rest, "%lf", &c->alphaP) != 1)
                 FAIL("bad number");
             hasFlowKey = 1;
+        } else if (!strcmp(key, "momentumBeta")) {
+            if (sscanf(rest, "%lf", &c->momentumBeta) != 1)
+                FAIL("bad number");
+            hasFlowKey = 1;
         } else if (!strcmp(key, "outerIter")) {
             if (sscanf(rest, "%d", &c->outerIter) != 1)
                 FAIL("bad number");
@@ -196,7 +200,8 @@ void readCase(const char *path, Case *c) {
     if (c->solver != SOLVER_SIMPLE && hasFlowKey) {
         fprintf(
             stderr,
-            "error: %s: mu, alphaU, alphaP, outerIter, outerTolerance, pTolerance and pSolver need 'solver simple'\n",
+            "error: %s: mu, alphaU, alphaP, momentumBeta, outerIter, outerTolerance, pTolerance and pSolver "
+            "need 'solver simple'\n",
             path);
         exit(1);
     }
@@ -242,6 +247,7 @@ void readCase(const char *path, Case *c) {
         REQUIRE(isfinite(c->mu) && c->mu > 0, "mu must be a positive number ('solver simple' needs a 'mu' line)");
         REQUIRE(c->alphaU > 0 && c->alphaU <= 1, "alphaU must be above 0 and at most 1");
         REQUIRE(c->alphaP > 0 && c->alphaP <= 1, "alphaP must be above 0 and at most 1");
+        REQUIRE(c->momentumBeta >= 0 && c->momentumBeta < 1, "momentumBeta must be at least 0 and below 1");
         REQUIRE(c->outerIter > 0, "outerIter must be at least 1");
         REQUIRE(isfinite(c->outerTol) && c->outerTol > 0, "outerTolerance must be a positive number");
         REQUIRE(isfinite(c->pTol) && c->pTol > 0 && c->pTol < 1, "pTolerance must be above 0 and below 1");

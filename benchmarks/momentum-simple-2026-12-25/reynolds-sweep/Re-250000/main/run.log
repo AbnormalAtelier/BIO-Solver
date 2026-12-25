@@ -1,0 +1,46 @@
+mesh: 33600 cells, 34001 nodes, patches: upstream(80 faces) bottom(200 faces) right(120 faces) top(280 faces) left(120 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  upstream   symmetry U.n = 0, no shear, p zeroGradient
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      outlet   dU/dn = (0, 0), p = 0
+  top        outlet   dU/dn = (0, 0), p = 0
+  left       inlet    U = (20.8333, 0), p zeroGradient
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 3.589e-01  v 1.671e-01  mass 5.504e-03  |  change u 1.096e-02  v 3.462e-02  p 1.111e-01
+SIMPLE iter   100  res u 2.615e-01  v 9.034e-02  mass 2.767e-03  |  change u 6.485e-03  v 3.444e-02  p 7.441e-02
+SIMPLE iter   150  res u 1.595e-01  v 4.806e-02  mass 2.960e-02  |  change u 6.016e-03  v 5.313e-02  p 9.101e-02
+SIMPLE iter   200  res u 6.630e-02  v 2.860e-02  mass 3.270e-02  |  change u 4.868e-03  v 4.742e-02  p 1.026e-01
+SIMPLE iter   250  res u 1.322e-01  v 4.716e-02  mass 6.119e-02  |  change u 6.821e-03  v 7.440e-02  p 1.195e-01
+SIMPLE iter   300  res u 4.543e-02  v 1.439e-02  mass 3.484e-02  |  change u 3.336e-03  v 4.538e-02  p 9.357e-02
+SIMPLE iter   350  res u 5.288e-02  v 1.572e-02  mass 5.804e-02  |  change u 3.469e-03  v 6.011e-02  p 1.056e-01
+SIMPLE iter   400  res u 4.322e-02  v 1.758e-02  mass 2.507e-02  |  change u 2.684e-03  v 5.474e-02  p 7.776e-02
+SIMPLE iter   450  res u 1.463e-02  v 4.325e-03  mass 7.475e-03  |  change u 1.176e-03  v 2.325e-02  p 5.395e-02
+SIMPLE iter   500  res u 2.504e-02  v 1.082e-02  mass 1.038e-02  |  change u 2.444e-03  v 7.776e-02  p 2.229e-01
+SIMPLE iter   550  res u 1.109e-02  v 4.081e-03  mass 4.250e-03  |  change u 8.776e-04  v 2.156e-02  p 4.054e-02
+SIMPLE iter   600  res u 5.254e-03  v 1.089e-03  mass 4.389e-04  |  change u 5.564e-04  v 4.315e-03  p 8.459e-03
+SIMPLE iter   650  res u 4.057e-03  v 6.832e-04  mass 4.597e-05  |  change u 4.337e-04  v 2.379e-03  p 1.161e-03
+SIMPLE iter   700  res u 3.187e-03  v 4.667e-04  mass 1.730e-05  |  change u 3.363e-04  v 1.789e-03  p 8.358e-04
+SIMPLE iter   750  res u 2.508e-03  v 3.364e-04  mass 1.185e-05  |  change u 2.620e-04  v 1.408e-03  p 6.207e-04
+SIMPLE iter   800  res u 1.947e-03  v 2.480e-04  mass 9.019e-06  |  change u 2.026e-04  v 1.126e-03  p 4.767e-04
+SIMPLE iter   850  res u 1.481e-03  v 1.829e-04  mass 7.408e-06  |  change u 1.543e-04  v 8.960e-04  p 4.032e-04
+SIMPLE iter   900  res u 1.100e-03  v 1.338e-04  mass 6.053e-06  |  change u 1.153e-04  v 6.993e-04  p 3.129e-04
+SIMPLE iter   950  res u 7.974e-04  v 9.688e-05  mass 4.799e-06  |  change u 8.431e-05  v 5.335e-04  p 2.255e-04
+SIMPLE iter  1000  res u 5.655e-04  v 6.880e-05  mass 4.156e-06  |  change u 6.040e-05  v 3.983e-04  p 1.966e-04
+SIMPLE iter  1050  res u 3.933e-04  v 4.836e-05  mass 3.134e-06  |  change u 4.245e-05  v 2.907e-04  p 1.301e-04
+SIMPLE iter  1100  res u 2.690e-04  v 3.349e-05  mass 2.355e-06  |  change u 2.934e-05  v 2.084e-04  p 1.069e-04
+SIMPLE iter  1150  res u 1.814e-04  v 2.290e-05  mass 1.704e-06  |  change u 1.999e-05  v 1.469e-04  p 7.104e-05
+SIMPLE iter  1200  res u 1.210e-04  v 1.552e-05  mass 1.252e-06  |  change u 1.346e-05  v 1.020e-04  p 5.464e-05
+SIMPLE iter  1250  res u 7.994e-05  v 1.041e-05  mass 8.673e-07  |  change u 8.965e-06  v 7.002e-05  p 3.555e-05
+SIMPLE iter  1300  res u 5.244e-05  v 6.930e-06  mass 6.064e-07  |  change u 5.926e-06  v 4.751e-05  p 2.552e-05
+SIMPLE iter  1350  res u 3.419e-05  v 4.585e-06  mass 4.350e-07  |  change u 3.889e-06  v 3.194e-05  p 1.742e-05
+SIMPLE iter  1400  res u 2.219e-05  v 3.027e-06  mass 2.887e-07  |  change u 2.538e-06  v 2.130e-05  p 1.125e-05
+SIMPLE iter  1450  res u 1.434e-05  v 1.972e-06  mass 2.030e-07  |  change u 1.648e-06  v 1.409e-05  p 7.949e-06
+SIMPLE iter  1500  res u 9.239e-06  v 1.285e-06  mass 1.309e-07  |  change u 1.066e-06  v 9.273e-06  p 5.287e-06
+SIMPLE iter  1550  res u 5.935e-06  v 8.329e-07  mass 8.899e-08  |  change u 6.871e-07  v 6.062e-06  p 3.516e-06
+SIMPLE iter  1600  res u 3.804e-06  v 5.377e-07  mass 6.002e-08  |  change u 4.418e-07  v 3.947e-06  p 2.342e-06
+SIMPLE iter  1650  res u 2.434e-06  v 3.466e-07  mass 3.911e-08  |  change u 2.832e-07  v 2.557e-06  p 1.511e-06
+SIMPLE iter  1700  res u 1.555e-06  v 2.229e-07  mass 2.587e-08  |  change u 1.813e-07  v 1.650e-06  p 9.705e-07
+SIMPLE iter  1750  res u 9.917e-07  v 1.427e-07  mass 1.612e-08  |  change u 1.158e-07  v 1.063e-06  p 6.364e-07
+SIMPLE converged in 1750 iterations: residuals u 9.917e-07  v 1.427e-07  mass 1.612e-08
+SIMPLE work: outer 1750 inner_u 9373 inner_v 9796 inner_p 589490 inner_total 608659
+wrote /home/huinker/Coding/fvm/benchmarks/momentum-simple-2026-12-25/reynolds-sweep/Re-250000/main/result.vtk

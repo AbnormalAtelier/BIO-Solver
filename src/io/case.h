@@ -26,6 +26,7 @@ typedef struct {
     /* 'solver simple' only */
     double mu;             /* dynamic viscosity */
     double alphaU, alphaP; /* under-relaxation of velocity and pressure */
+    double momentumBeta;   /* EMA of relaxed updates; 0 preserves ordinary SIMPLE */
     int outerIter;         /* maximum number of SIMPLE iterations */
     double outerTol;       /* 'outerTolerance': stop once the scaled residuals are below this */
     int pSolver;           /* 'pSolver cg | amg': pressure-correction solver (PSOLVER_*) */

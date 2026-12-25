@@ -27,6 +27,24 @@ scalars and CUDA graphs, `pTolerance 0.1`, GPU-side BiCGStab scalars; see [../RE
 and below) it takes about 12.5 s.
 `F` starts at 0 (there is no `aP` for Rhie-Chow before the first momentum assembly).
 
+## Optional momentum relaxation
+
+`momentumBeta` (default 0, range \(0 \leq \beta < 1\)) adds an exponential moving
+average of updates, with zero initial history. For a relaxed SIMPLE candidate
+\(T_*\), the stored step is
+\[
+s^{k+1}=\beta s^k+(1-\beta)(T_*-T^k),\qquad T^{k+1}=T^k+s^{k+1}.
+\]
+This stores \(\alpha V\): the existing `alphaU` / `alphaP` relaxation is already
+in the candidate, and is not applied twice. Velocity uses the implicitly relaxed
+momentum-solve candidate, before Rhie-Chow and pressure projection. Pressure uses
+\(T_*-T^k=\alpha_P p'\). The velocity and face-flux pressure corrections remain
+full-strength to enforce continuity; no history is applied to those corrections.
+This is momentum on SIMPLE updates, not on a loss-function gradient. `momentumBeta 0`
+skips history allocation and the predictor kernel, preserving the original path.
+Large beta is not guaranteed to accelerate or stabilize SIMPLE; benchmark it for
+the chosen case rather than assuming gradient-descent convergence properties.
+
 ## Convergence
 Three scaled residuals, each a sum of `|row residual|` over the cells divided by its largest value
 in the first 5 iterations: u and v momentum (`b - A u` before the solve, `linearResidual`; at a steady state
@@ -34,6 +52,13 @@ in the first 5 iterations: u and v momentum (`b - A u` before the solve, `linear
 `linearSumAbs`). The loop stops when all three are below `outerTolerance`, and stops with an error (diverged, no
 result written) as soon as one of them is above 1e6 or not finite. The relative change of u, v, p per
 iteration is printed too, but does not decide: it is small when the loop has stalled as well.
+
+The final `SIMPLE work` line reports outer iterations and cumulative inner
+iteration counts for u, v and pressure, plus their sum. Counts are the Krylov
+solvers' returned iteration counts (CG includes batched steps); a BiCGStab
+iteration and a CG iteration do not have equal cost. The same summary is printed
+on SIMPLE divergence and includes work in the last, partially completed outer
+iteration. No additional device synchronization is needed to collect the counts.
 
 The inner `tolerance` is relative to each solve's starting residual (like OpenFOAM's `relTol`). Measured against
 `|b|`, a solve stops doing work once the outer residual is below `tolerance * |b|`, and SIMPLE stalls there

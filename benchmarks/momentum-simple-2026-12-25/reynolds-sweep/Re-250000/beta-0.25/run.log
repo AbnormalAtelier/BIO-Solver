@@ -1,0 +1,16 @@
+error: SIMPLE diverged at iteration 341: residuals u 1.716e+06 v 1.318e+06 mass 8.859e+06 (limit 1e+06); lower alphaU and alphaP. No result is written
+mesh: 33600 cells, 34001 nodes, patches: upstream(80 faces) bottom(200 faces) right(120 faces) top(280 faces) left(120 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  upstream   symmetry U.n = 0, no shear, p zeroGradient
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      outlet   dU/dn = (0, 0), p = 0
+  top        outlet   dU/dn = (0, 0), p = 0
+  left       inlet    U = (20.8333, 0), p zeroGradient
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 3.752e-01  v 1.867e-01  mass 5.699e-03  |  change u 1.122e-02  v 4.031e-02  p 1.176e-01
+SIMPLE iter   100  res u 2.758e-01  v 1.016e-01  mass 3.196e-03  |  change u 6.698e-03  v 3.933e-02  p 7.806e-02
+SIMPLE iter   150  res u 1.955e-01  v 5.472e-02  mass 3.834e-02  |  change u 7.088e-03  v 6.697e-02  p 1.117e-01
+SIMPLE iter   200  res u 6.998e-02  v 3.128e-02  mass 3.413e-02  |  change u 5.294e-03  v 5.627e-02  p 1.609e-01
+SIMPLE iter   250  res u 1.733e-01  v 5.932e-02  mass 6.076e-02  |  change u 6.817e-03  v 5.591e-02  p 7.495e-02
+SIMPLE iter   300  res u 1.330e-01  v 4.452e-02  mass 8.593e-02  |  change u 7.700e-03  v 8.506e-02  p 1.271e-01
+SIMPLE work: outer 341 inner_u 2545 inner_v 2612 inner_p 115760 inner_total 120917

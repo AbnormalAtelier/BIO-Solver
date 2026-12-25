@@ -1,0 +1,7 @@
+repeat,version,seconds,status,iterations
+1,main,77.39,0,9897
+1,momentum,50.58,1,10125
+2,momentum,50.53,1,10125
+2,main,77.40,0,9897
+3,main,77.37,0,9897
+3,momentum,50.61,1,10125

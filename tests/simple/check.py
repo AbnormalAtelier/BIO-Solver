@@ -10,7 +10,7 @@ Usage: python3 tests/simple/check.py <model> result.vtk [--tol T] [options]
             plane through p)
   blasius   flat plate, U = 0.1, nu = 0.001, leading edge at x = 0, structured quads: displacement thickness at
             x = 3, 6, 10 against Blasius, 1.7208 x / sqrt(Re_x); metric: max relative difference (wall shear is
-            printed as well)
+             printed as well). Override reference parameters with --u0 (default 0.1) and --nu (default 0.001).
   same      a flow result against another one on the same mesh (--ref other.vtk); metric: the largest of
             max |U - U_ref| (both components) and max |p - p_ref| (each without its mean)
 Exit status 0 = pass, 1 = fail."""
@@ -82,7 +82,9 @@ def channel(path, cen, phi, opt):
 
 def blasius(path, cen, phi, opt):
     U, polys = load_u(path), load_cells(path)
-    U0, nu, errs, extra = 0.1, 0.001, [], ""
+    U0, nu, errs, extra = opt.get("--u0", 0.1), opt.get("--nu", 0.001), [], ""
+    if not (math.isfinite(U0) and U0 > 0 and math.isfinite(nu) and nu > 0):
+        raise SystemExit("--u0 and --nu must be positive finite numbers")
     for x0 in (3.0, 6.0, 10.0):
         col = sorted((min(y for _, y in q), max(y for _, y in q), u[0]) for q, u in zip(polys, U)
                      if min(x for x, _ in q) <= x0 < max(x for x, _ in q))
