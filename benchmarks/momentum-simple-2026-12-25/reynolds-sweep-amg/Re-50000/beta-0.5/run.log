@@ -1,0 +1,23 @@
+error: SIMPLE diverged at iteration 524: residuals u 1.139e+06 v 3.021e+06 mass 6.260e+03 (limit 1e+06); lower alphaU and alphaP. No result is written
+mesh: 33600 cells, 34001 nodes, patches: upstream(80 faces) bottom(200 faces) right(120 faces) top(280 faces) left(120 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  upstream   symmetry U.n = 0, no shear, p zeroGradient
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      outlet   dU/dn = (0, 0), p = 0
+  top        outlet   dU/dn = (0, 0), p = 0
+  left       inlet    U = (4.16667, 0), p zeroGradient
+AMGX version 2.5.0
+Built on Dec 16 2026, 02:59:55
+Compiled with CUDA Runtime 13.0, using CUDA driver 13.2
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 4.530e-01  v 3.464e-01  mass 8.622e-02  |  change u 1.220e-02  v 6.006e-02  p 9.871e-02
+SIMPLE iter   100  res u 4.809e-01  v 3.127e-01  mass 1.384e-01  |  change u 7.474e-03  v 8.099e-02  p 1.487e-01
+SIMPLE iter   150  res u 5.876e-01  v 2.091e-01  mass 2.739e-01  |  change u 5.749e-03  v 7.515e-02  p 3.101e-01
+SIMPLE iter   200  res u 7.458e-01  v 1.457e-01  mass 5.714e-01  |  change u 6.589e-03  v 6.499e-02  p 2.685e-01
+SIMPLE iter   250  res u 1.194e+00  v 1.743e-01  mass 9.879e-01  |  change u 5.002e-03  v 7.816e-02  p 3.308e-01
+SIMPLE iter   300  res u 2.229e+00  v 3.315e-01  mass 2.040e+00  |  change u 2.282e-03  v 3.216e-02  p 4.412e-01
+SIMPLE iter   350  res u 4.549e+00  v 8.557e-01  mass 4.385e+00  |  change u 4.595e-03  v 1.009e-01  p 4.345e-01
+SIMPLE iter   400  res u 9.384e+00  v 2.216e+00  mass 9.863e+00  |  change u 3.752e-03  v 7.825e-02  p 4.688e-01
+SIMPLE iter   450  res u 1.661e+01  v 5.935e+00  mass 1.941e+01  |  change u 2.681e-02  v 3.731e-01  p 4.755e-01
+SIMPLE iter   500  res u 2.135e+01  v 1.173e+01  mass 2.961e+01  |  change u 5.027e-02  v 3.335e-01  p 4.695e-01
+SIMPLE work: outer 524 inner_u 4631 inner_v 4510 inner_p 19607 inner_total 28748

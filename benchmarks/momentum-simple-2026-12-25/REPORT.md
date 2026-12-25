@@ -2,6 +2,7 @@
 
 For the four-Reynolds-number fine-mesh sweep, including measured inner
 iteration counts, see [SWEEP.md](SWEEP.md).
+For the repeat with AMG-preconditioned pressure solves, see [AMG-SWEEP.md](AMG-SWEEP.md).
 
 Implemented optional `momentumBeta` for the velocity predictor and pressure
 update. Default 0 preserves ordinary SIMPLE. History starts at zero and stores

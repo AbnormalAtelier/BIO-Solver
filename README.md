@@ -121,6 +121,21 @@ Full methodology, accuracy differences and raw data:
 [sweep report](benchmarks/momentum-simple-2026-12-25/SWEEP.md),
 [earlier experiments](benchmarks/momentum-simple-2026-12-25/REPORT.md).
 
+### AMG pressure-solver repeat
+
+The same 12-case sweep was repeated with `pSolver amg` (AmgX PCG/AMG),
+leaving velocity BiCGStab and all relaxation factors/tolerances unchanged.
+**Momentum was not faster in any converged AMG case.** Beta 0.5 again diverged
+at all three higher Reynolds numbers. Beta 0.25 reached outer convergence
+at Reynolds number 250,000, unlike with CG/Jacobi pressure, but took 95.39 s
+versus main's 37.30 s; both emitted pressure inner-tolerance warnings.
+
+AMG reduced main's wall time at the first three Reynolds numbers, but was
+slower at 250,000. AMG PCG iteration counts include V-cycle work and must
+not be treated as equal-cost CG/Jacobi iterations.
+Full timing/count table and accuracy caveats:
+[AMG sweep report](benchmarks/momentum-simple-2026-12-25/AMG-SWEEP.md).
+
 ## Build and run
     ./build.sh                              # compiles everything under src/ into ./fvm
     ./fvm tests/diffusion/poisson/case.txt  # writes tests/diffusion/poisson/result.vtk

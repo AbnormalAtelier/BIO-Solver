@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # One timed fine-mesh run for each Reynolds number / relaxation combination.
-# Usage: bash benchmarks/momentum-simple-2026-12-25/sweep.sh /path/to/instrumented-main/fvm
+# Usage: bash benchmarks/momentum-simple-2026-12-25/sweep.sh /path/to/instrumented-main/fvm [cg|amg]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 main=${1:?Pass the instrumented main executable as an absolute path}
+pressure=${2:-cg}
+case "$pressure" in
+    cg|amg) ;;
+    *) echo "pressure solver must be cg or amg" >&2; exit 2 ;;
+esac
 out="$PWD/benchmarks/momentum-simple-2026-12-25/reynolds-sweep"
+[[ $pressure == cg ]] || out="$out-$pressure"
 mkdir -p "$out"
 if [[ -e "$out/timings.csv" ]]; then
     echo "Existing sweep results: $out. Use a new output directory to rerun." >&2
@@ -32,6 +38,7 @@ for reynolds in 1200 50000 100000 250000; do
             -e 's/^outerIter .*/outerIter 30000/' \
             -e "s/^patch left .*/patch left inlet $velocity 0/" \
             tests/simple/flat_plate_fine/case.txt > "$dir/case.txt"
+        printf '\npSolver %s\n' "$pressure" >> "$dir/case.txt"
         exe="$PWD/fvm"
         if [[ $name == main ]]; then exe="$main"
         else printf '\nmomentumBeta %s\n' "${name#beta-}" >> "$dir/case.txt"; fi
@@ -48,7 +55,8 @@ for reynolds in 1200 50000 100000 250000; do
         elif grep -q 'warning: SIMPLE stopped after' "$dir/run.log"; then status=iteration_limit
         elif [[ $code == 0 ]] && grep -q '^SIMPLE converged' "$dir/run.log"; then
             status=converged
-            if grep -q '^warning:' "$dir/run.log"; then status=converged_with_warnings; fi
+            # stderr can be interleaved with a buffered stdout line.
+            if grep -q 'warning:' "$dir/run.log"; then status=converged_with_warnings; fi
             python3 tests/simple/check.py blasius "$dir/result.vtk" --tol 0.15 --u0 "$velocity" \
                 > "$dir/blasius.txt" 2>&1 || true
         fi

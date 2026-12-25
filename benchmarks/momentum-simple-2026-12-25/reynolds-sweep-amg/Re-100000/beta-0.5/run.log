@@ -1,0 +1,24 @@
+error: SIMPLE diverged at iteration 572: residuals u 7.721e+05 v 2.212e+06 mass 2.055e+05 (limit 1e+06); lower alphaU and alphaP. No result is written
+mesh: 33600 cells, 34001 nodes, patches: upstream(80 faces) bottom(200 faces) right(120 faces) top(280 faces) left(120 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  upstream   symmetry U.n = 0, no shear, p zeroGradient
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      outlet   dU/dn = (0, 0), p = 0
+  top        outlet   dU/dn = (0, 0), p = 0
+  left       inlet    U = (8.33333, 0), p zeroGradient
+AMGX version 2.5.0
+Built on Dec 16 2026, 02:59:55
+Compiled with CUDA Runtime 13.0, using CUDA driver 13.2
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 4.714e-01  v 3.580e-01  mass 8.859e-02  |  change u 1.210e-02  v 6.444e-02  p 1.416e-01
+SIMPLE iter   100  res u 5.256e-01  v 3.425e-01  mass 1.551e-01  |  change u 7.544e-03  v 9.481e-02  p 2.155e-01
+SIMPLE iter   150  res u 7.032e-01  v 2.526e-01  mass 3.254e-01  |  change u 6.317e-03  v 1.021e-01  p 3.071e-01
+SIMPLE iter   200  res u 1.132e+00  v 2.367e-01  mass 1.461e+00  |  change u 1.776e-02  v 1.622e-01  p 2.372e-01
+SIMPLE iter   250  res u 1.787e+00  v 2.861e-01  mass 1.577e+00  |  change u 7.528e-03  v 1.066e-01  p 3.244e-01
+SIMPLE iter   300  res u 3.505e+00  v 5.289e-01  mass 3.055e+00  |  change u 4.027e-03  v 4.423e-02  p 4.286e-01
+SIMPLE iter   350  res u 7.503e+00  v 1.494e+00  mass 7.064e+00  |  change u 4.106e-03  v 5.743e-02  p 4.514e-01
+SIMPLE iter   400  res u 1.622e+01  v 4.180e+00  mass 1.597e+01  |  change u 3.835e-02  v 2.869e-01  p 4.718e-01
+SIMPLE iter   450  res u 1.668e+01  v 7.957e+00  mass 2.224e+01  |  change u 3.734e-02  v 2.963e-01  p 4.763e-01
+SIMPLE iter   500  res u 1.901e+01  v 1.063e+01  mass 2.933e+01  |  change u 3.351e-02  v 2.864e-01  p 4.590e-01
+SIMPLE iter   550  res u 2.174e+01  v 1.606e+01  mass 4.284e+01  |  change u 4.154e-02  v 4.382e-01  p 4.618e-01
+SIMPLE work: outer 572 inner_u 5148 inner_v 5007 inner_p 78621 inner_total 88776
