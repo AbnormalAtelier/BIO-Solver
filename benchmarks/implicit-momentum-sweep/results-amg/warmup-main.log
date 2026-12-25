@@ -1,0 +1,17 @@
+mesh: 400 cells, 441 nodes, patches: bottom(20 faces) right(20 faces) top(20 faces) left(20 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      wall     U = (0, 0), p zeroGradient
+  top        wall     U = (1, 0), p zeroGradient
+  left       wall     U = (0, 0), p zeroGradient
+  no outlet: the pressure level is free and must be pinned in one cell
+AMGX version 2.5.0
+Built on Dec 16 2026, 02:59:55
+Compiled with CUDA Runtime 13.0, using CUDA driver 13.2
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 3.575e-03  v 1.357e-02  mass 3.837e-03  |  change u 1.044e-03  v 1.431e-03  p 1.016e-03
+SIMPLE iter   100  res u 1.101e-04  v 4.180e-04  mass 1.184e-04  |  change u 3.174e-05  v 4.336e-05  p 3.293e-05
+SIMPLE iter   150  res u 3.324e-06  v 1.262e-05  mass 3.579e-06  |  change u 9.579e-07  v 1.308e-06  p 9.950e-07
+SIMPLE converged in 187 iterations: residuals u 2.494e-07  v 9.471e-07  mass 2.685e-07
+SIMPLE work: outer 187 inner_u 771 inner_v 940 inner_p 374 inner_total 2085
+wrote /home/huinker/Coding/fvm/benchmarks/implicit-momentum-sweep/results-amg/warmup-main.vtk

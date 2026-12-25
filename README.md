@@ -69,12 +69,20 @@ divergence where ordinary under-relaxation on `main` converged. Ordinary SIMPLE
 remains the default (`momentumBeta 0`); the momentum implementation is retained
 on this experimental branch for reference.
 
+**Overall outcome after both post-solve and implicit follow-up experiments:
+negative.** Momentum was less robust, did not provide consistent wall-time
+improvements and demonstrated no meaningful accuracy gain. Inner-solve warnings,
+missing mesh/domain-convergence evidence and a sensitive thickness diagnostic
+also leave validation incomplete. Reasonable sampled skin-friction and velocity
+agreement does not rescue the relaxation method. Keep ordinary under-relaxation
+as the baseline; momentum is not recommended as a general-purpose replacement.
+
 The experiment averages already-relaxed velocity-predictor and pressure updates
 with a history coefficient `momentumBeta`. Pressure-projection corrections to
 velocity and face flux remain full-strength. This is momentum on SIMPLE
 fixed-point updates, not a loss-function gradient.
 
-### Fine-mesh Reynolds-number sweep
+### Earlier post-solve fine-mesh Reynolds-number sweep
 
 33,600 cells, plate length \(L=12\), kinematic viscosity \(\nu=0.001\).
 Reynolds number is \(Re_L=U_\infty L/\nu\); the four inlet speeds are approximately
@@ -135,6 +143,40 @@ slower at 250,000. AMG PCG iteration counts include V-cycle work and must
 not be treated as equal-cost CG/Jacobi iterations.
 Full timing/count table and accuracy caveats:
 [AMG sweep report](benchmarks/momentum-simple-2026-12-25/AMG-SWEEP.md).
+
+### Implicit follow-up: also failed as a reliable improvement
+
+A separate implementation moved velocity history into the momentum diagonal
+and RHS, with consistent face-flux history. It retained the pressure momentum
+update. The fine-mesh AMG sweep used the same alpha values, tolerances and
+30,000-iteration cap; one timed run per configuration:
+
+| \(Re_L\) | Main wall (s) | Implicit \(\beta=0.25\) wall (s) | Implicit outcome |
+|---:|---:|---:|---|
+| 1,200 | 86.39 | 71.25 | Converged; 17.5% less time |
+| 50,000 | 30.65 | 69.95 | Outer convergence, 34 pressure-solve warnings; 2.28 times main's time |
+| 100,000 | 27.62 | 15.87 | **Diverged** at iteration 203 |
+| 250,000 | 36.58 | 18.76 | **Diverged** at iteration 195 |
+
+Diverged times are time to failure, not speedups. Main reached outer convergence
+in all four cases; at 250,000 it also had 4 pressure inner-tolerance warnings.
+These are single-run observations, not repeated timing medians.
+The complete table includes outer iterations, separate velocity/pressure inner
+counts, warnings and raw data:
+[implicit sweep report](benchmarks/implicit-momentum-sweep/README.md).
+
+The [NASA/Blasius literature comparison](benchmarks/implicit-momentum-sweep/ACCURACY.md)
+found sampled skin-friction error below 0.73% and streamwise-profile differences
+below 0.64% of inlet speed for available higher-Reynolds converged solutions.
+Momentum did not materially improve those metrics. The earlier approximately
+18% displacement-thickness discrepancy is dominated by a negative outer-flow
+contribution in the full-height integral; it is not an 18% profile error.
+That sensitivity still needs investigation, not a retroactive accuracy pass.
+No comprehensive solver validation or transition prediction is claimed.
+
+This branch retains the earlier post-solve solver code. The implicit follow-up
+is documented separately, including its source patch; the implementation has
+not been silently substituted into this branch.
 
 ## Build and run
     ./build.sh                              # compiles everything under src/ into ./fvm

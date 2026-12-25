@@ -1,0 +1,52 @@
+--- a/src/solver/simple/simple.cu
++++ b/src/solver/simple/simple.cu
+@@ -333,6 +333,7 @@
+     double refU = 0, refV = 0, refM = 0;
+     double scU = 1, scV = 1, scM = 1;
+     int missedMom = 0, missedP = 0; /* inner solves that stopped short of their tolerance: reported once, at the end */
++    long long innerU = 0, innerV = 0, innerP = 0;
+     int it;
+     for (it = 1; it <= c->outerIter; ++it) {
+         CK(cudaMemcpy(uOld, u, bytes, cudaMemcpyDeviceToDevice));
+@@ -360,9 +361,9 @@
+         double r0V = linearResidual(Lv, bv, v, &resV);
+         double tolU = fmax(c->tol * r0U, 1e-13), tolV = fmax(c->tol * r0V, 1e-13);
+         double rel;
+-        linearSolveBiCGStab(Lu, bu, u, tolU, c->maxIter, &rel);
++        innerU += linearSolveBiCGStab(Lu, bu, u, tolU, c->maxIter, &rel);
+         missedMom += !(rel <= tolU);
+-        linearSolveBiCGStab(Lv, bv, v, tolV, c->maxIter, &rel);
++        innerV += linearSolveBiCGStab(Lv, bv, v, tolV, c->maxIter, &rel);
+         missedMom += !(rel <= tolV);
+ 
+         /* 4. face fluxes F* (Rhie-Chow) */
+@@ -387,6 +388,8 @@
+                     "error: SIMPLE diverged at iteration %d: residuals u %.3e v %.3e mass %.3e (limit %.0e); "
+                     "lower alphaU and alphaP. No result is written\n",
+                     it, scU, scV, scM, DIVERGED_RESIDUAL);
++            printf("SIMPLE work: outer %d inner_u %lld inner_v %lld inner_p %lld inner_total %lld\n",
++                   it, innerU, innerV, innerP, innerU + innerV + innerP);
+             exit(1);
+         }
+         /* Jacobi, not ILU(0): the ILU triangular solves were 80% of the run time (flat plate, 8400 cells) */
+@@ -394,9 +397,9 @@
+         /* p' starts from 0, so pTol is relative to the starting residual, like OpenFOAM's relTol. It can be
+            much looser than the momentum tolerance: the next outer iteration replaces most of p' anyway */
+         if (amg)
+-            amgSolve(amg, valP, bp, pc, &rel);
++            innerP += amgSolve(amg, valP, bp, pc, &rel);
+         else
+-            linearSolveCGJacobi(Lp, bp, pc, c->pTol, c->maxIter, &rel);
++            innerP += linearSolveCGJacobi(Lp, bp, pc, c->pTol, c->maxIter, &rel);
+         missedP += !(rel <= c->pTol);
+ 
+         /* 6. correct F, u, v, p */
+@@ -424,6 +427,8 @@
+     else
+         printf("SIMPLE converged in %d iterations: residuals u %.3e  v %.3e  mass %.3e\n", it, scU, scV, scM);
+     int iters = it > c->outerIter ? c->outerIter : it;
++    printf("SIMPLE work: outer %d inner_u %lld inner_v %lld inner_p %lld inner_total %lld\n",
++           iters, innerU, innerV, innerP, innerU + innerV + innerP);
+     if (missedMom || missedP)
+         fprintf(stderr,
+                 "warning: SIMPLE inner solves stopped before reaching 'tolerance' (maxIter %d): %d of %d momentum, "

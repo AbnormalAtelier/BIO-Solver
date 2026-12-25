@@ -1,5 +1,12 @@
 # SIMPLE momentum relaxation: coarse flat plate
 
+**Final experiment assessment: failed as a reliable SIMPLE improvement.**
+The broader sweeps and implicit follow-up showed inconsistent speed, divergence
+where main converged, and no demonstrated accuracy advantage. Ordinary
+under-relaxation remains the baseline. The [implicit follow-up](../implicit-momentum-sweep/README.md)
+and [literature/validation assessment](../implicit-momentum-sweep/ACCURACY.md)
+explain why isolated speedups and good sampled profiles do not rescue the method.
+
 For the four-Reynolds-number fine-mesh sweep, including measured inner
 iteration counts, see [SWEEP.md](SWEEP.md).
 For the repeat with AMG-preconditioned pressure solves, see [AMG-SWEEP.md](AMG-SWEEP.md).
