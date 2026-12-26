@@ -1,0 +1,22 @@
+# lid-driven cavity, Re = rho * U_lid * L / mu = 100
+solver simple
+mesh /home/huinker/Coding/fvm/tests/meshes/quads.msh
+output /home/huinker/Coding/fvm/benchmarks/implicit-momentum-sweep/results-amg-beta-0.5-low-alpha/warmup.vtk
+
+rho 1.0
+mu  0.01
+
+alphaU 0.7              # under-relaxation: velocity
+alphaP 0.3              # under-relaxation: pressure
+outerIter 2000          # maximum SIMPLE iterations
+outerTolerance 1e-6     # stop when the outer residuals are below this
+tolerance 1e-3          # linear solves inside one SIMPLE iteration (loose on purpose)
+maxIter 1000
+
+patch top    wall 1 0   # moving lid
+patch left   wall
+patch right  wall
+patch bottom wall       # no outlet: pressure is pinned in one cell by the solver
+
+pSolver amg
+momentumBeta 0.25

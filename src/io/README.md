@@ -84,6 +84,7 @@ The source term has the same sign convention in both scalar solvers: `source` is
     alphaU 0.7              # under-relaxation of velocity (default 0.7)
     alphaP 0.3              # under-relaxation of pressure (default 0.3)
     momentumBeta 0          # update history, 0 <= beta < 1 (default 0: ordinary SIMPLE)
+    momentumForm explicit  # explicit post-solve (default) | implicit velocity matrix/RHS
     outerIter 2000          # maximum number of SIMPLE iterations (default 1000)
     outerTolerance 1e-6     # stop once the scaled residuals are below this (default 1e-6)
     tolerance 1e-3          # inner solves: reduce their starting residual by this factor
@@ -104,7 +105,9 @@ Each patch kind sets the BC of both fields:
 
 Without an outlet the pressure level is free, and the solver pins it in one cell. Flow patches and scalar
 patches (`fixedValue` ...) cannot be mixed, and `mu`, `alphaU`, `alphaP`, `outerIter`, `outerTolerance`, `pTolerance`, `pSolver` are
-errors without `solver simple`. `nonOrthCorrectors` and `nonOrthTolerance` are errors with it: SIMPLE adds the
+and `momentumBeta` / `momentumForm` are errors without `solver simple`.
+`momentumForm` must be `explicit` or `implicit`; beta zero gives ordinary SIMPLE
+with either file. `nonOrthCorrectors` and `nonOrthTolerance` are errors with SIMPLE: it adds the
 non-orthogonal correction once per outer iteration, so there are no passes to set.
 
 ### Checks

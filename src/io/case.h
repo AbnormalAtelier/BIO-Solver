@@ -14,6 +14,7 @@ enum SolverType { SOLVER_DIFFUSION = 0, SOLVER_CONV_DIFF = 1, SOLVER_SIMPLE = 2 
 enum { PATCH_SCALAR = 0, PATCH_WALL = 1, PATCH_INLET = 2, PATCH_OUTLET = 3, PATCH_SYMMETRY = 4 };
 
 enum { PSOLVER_CG = 0, PSOLVER_AMG = 1 };
+enum { MOMENTUM_EXPLICIT = 0, MOMENTUM_IMPLICIT = 1 };
 
 typedef struct {
     char meshFile[512], outFile[512];
@@ -27,6 +28,7 @@ typedef struct {
     double mu;             /* dynamic viscosity */
     double alphaU, alphaP; /* under-relaxation of velocity and pressure */
     double momentumBeta;   /* EMA of relaxed updates; 0 preserves ordinary SIMPLE */
+    int momentumForm;      /* explicit post-solve (default) or implicit velocity equation */
     int outerIter;         /* maximum number of SIMPLE iterations */
     double outerTol;       /* 'outerTolerance': stop once the scaled residuals are below this */
     int pSolver;           /* 'pSolver cg | amg': pressure-correction solver (PSOLVER_*) */

@@ -100,6 +100,16 @@ void readCase(const char *path, Case *c) {
             if (sscanf(rest, "%lf", &c->momentumBeta) != 1)
                 FAIL("bad number");
             hasFlowKey = 1;
+        } else if (!strcmp(key, "momentumForm")) {
+            if (sscanf(rest, "%63s", a) != 1)
+                FAIL("momentumForm needs explicit or implicit");
+            if (!strcmp(a, "explicit"))
+                c->momentumForm = MOMENTUM_EXPLICIT;
+            else if (!strcmp(a, "implicit"))
+                c->momentumForm = MOMENTUM_IMPLICIT;
+            else
+                FAIL("momentumForm must be explicit or implicit");
+            hasFlowKey = 1;
         } else if (!strcmp(key, "outerIter")) {
             if (sscanf(rest, "%d", &c->outerIter) != 1)
                 FAIL("bad number");
@@ -200,7 +210,7 @@ void readCase(const char *path, Case *c) {
     if (c->solver != SOLVER_SIMPLE && hasFlowKey) {
         fprintf(
             stderr,
-            "error: %s: mu, alphaU, alphaP, momentumBeta, outerIter, outerTolerance, pTolerance and pSolver "
+            "error: %s: mu, alphaU, alphaP, momentumBeta, momentumForm, outerIter, outerTolerance, pTolerance and pSolver "
             "need 'solver simple'\n",
             path);
         exit(1);

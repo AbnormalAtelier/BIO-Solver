@@ -1,0 +1,15 @@
+error: SIMPLE diverged at iteration 131: residuals u 1.184e+06 v 5.093e+05 mass 1.867e+04 (limit 1e+06); lower alphaU and alphaP. No result is written
+mesh: 33600 cells, 34001 nodes, patches: upstream(80 faces) bottom(200 faces) right(120 faces) top(280 faces) left(120 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  upstream   symmetry U.n = 0, no shear, p zeroGradient
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      outlet   dU/dn = (0, 0), p = 0
+  top        outlet   dU/dn = (0, 0), p = 0
+  left       inlet    U = (8.33333, 0), p zeroGradient
+AMGX version 2.5.0
+Built on Dec 16 2026, 02:59:55
+Compiled with CUDA Runtime 13.0, using CUDA driver 13.2
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 6.409e+00  v 4.468e+00  mass 3.164e-01  |  change u 8.724e-03  v 1.124e-02  p 4.070e-01
+SIMPLE iter   100  res u 3.389e+01  v 2.418e+01  mass 2.302e+00  |  change u 4.119e-02  v 3.866e-02  p 2.598e-01
+SIMPLE work: outer 131 inner_u 132 inner_v 132 inner_p 12138 inner_total 12402

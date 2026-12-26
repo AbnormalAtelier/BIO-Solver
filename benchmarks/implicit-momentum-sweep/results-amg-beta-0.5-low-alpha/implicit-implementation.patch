@@ -1,0 +1,241 @@
+diff --git a/src/io/case.h b/src/io/case.h
+index eb5f744..c55bafa 100644
+--- a/src/io/case.h
++++ b/src/io/case.h
+@@ -26,7 +26,7 @@ typedef struct {
+     /* 'solver simple' only */
+     double mu;             /* dynamic viscosity */
+     double alphaU, alphaP; /* under-relaxation of velocity and pressure */
+-    double momentumBeta;   /* EMA of relaxed updates; 0 preserves ordinary SIMPLE */
++    double momentumBeta;   /* implicit velocity-step history / pressure EMA; 0 preserves ordinary SIMPLE */
+     int outerIter;         /* maximum number of SIMPLE iterations */
+     double outerTol;       /* 'outerTolerance': stop once the scaled residuals are below this */
+     int pSolver;           /* 'pSolver cg | amg': pressure-correction solver (PSOLVER_*) */
+diff --git a/src/solver/simple/momentum.h b/src/solver/simple/momentum.h
+index 6575901..fa194ad 100644
+--- a/src/solver/simple/momentum.h
++++ b/src/solver/simple/momentum.h
+@@ -1,12 +1,36 @@
+ #ifndef SIMPLE_MOMENTUM_H
+ #define SIMPLE_MOMENTUM_H
+ 
+-/* History is the actual relaxed step, alpha * V. */
+ #ifdef __CUDACC__
+-__host__ __device__
++#define SIMPLE_MOMENTUM_HD __host__ __device__
++#else
++#define SIMPLE_MOMENTUM_HD
+ #endif
++
++/* History is the actual relaxed step, alpha * V. */
++SIMPLE_MOMENTUM_HD
+ static inline double simpleMomentumStep(double beta, double previous, double candidateStep) {
+     return beta * previous + (1 - beta) * candidateStep;
+ }
+ 
++SIMPLE_MOMENTUM_HD
++static inline double simpleMomentumImplicitAlpha(double alpha, double beta) {
++    return alpha * (1 - beta);
++}
++
++SIMPLE_MOMENTUM_HD
++static inline double simpleMomentumHistorySource(double beta, double relaxedDiagonal, double previousStep) {
++    return beta * relaxedDiagonal * previousStep;
++}
++
++/* Majumdar plus the matching face/cell predictor-step history. All face quantities are fluxes. */
++SIMPLE_MOMENTUM_HD
++static inline double simpleMomentumFluxMemory(double effectiveAlpha, double beta, double oldFlux,
++                                               double oldInterpolatedFlux, double previousFluxStep,
++                                               double interpolatedPreviousStepFlux) {
++    return (1 - effectiveAlpha) * (oldFlux - oldInterpolatedFlux) +
++           beta * (previousFluxStep - interpolatedPreviousStepFlux);
++}
++
++#undef SIMPLE_MOMENTUM_HD
+ #endif
+diff --git a/src/solver/simple/simple.cu b/src/solver/simple/simple.cu
+index 0d675b8..e17aa5b 100644
+--- a/src/solver/simple/simple.cu
++++ b/src/solver/simple/simple.cu
+@@ -12,9 +12,10 @@ constexpr double DIVERGED_RESIDUAL = 1e6;
+ // (-1 on boundary faces) Row of cell:  aP * phi_cell + sum(-aNb * phi_nbr) =
+ // rhs
+ // u and v have the same off-diagonals; their diagonals differ only next to a symmetry plane.
+-static __global__ void assembleMomentum(Dev m, double mu, double rho, double alphaU,
++static __global__ void assembleMomentum(Dev m, double mu, double rho, double alphaU, double beta,
+                                         const double *F, // stored flux per (cell, face)
+                                         const double *dpdx, const double *dpdy, const double *uOld, const double *vOld,
++                                        const double *stepU, const double *stepV,
+                                         const int *nbrSlot, const int *diagSlot, double *csrValU, double *csrValV,
+                                         double *aPout, double *bu, double *bv) {
+     int cell = blockIdx.x * blockDim.x + threadIdx.x;
+@@ -88,23 +89,31 @@ static __global__ void assembleMomentum(Dev m, double mu, double rho, double alp
+             }
+         }
+     }
+-    double aPU = (aP + symU) / alphaU, aPV = (aP + symV) / alphaU; // relaxed
+-    rhsU += (1 - alphaU) * aPU * uOld[cell];
+-    rhsV += (1 - alphaU) * aPV * vOld[cell];
++    /* Implicit momentum: gamma = alphaU (1 - beta), W = previous predictor step.
++       (A/gamma) u + offdiag(u) = rhs + (1-gamma)(A/gamma) uOld + beta(A/gamma) W. */
++    double gamma = simpleMomentumImplicitAlpha(alphaU, beta);
++    double aPU = (aP + symU) / gamma, aPV = (aP + symV) / gamma;
++    rhsU += (1 - gamma) * aPU * uOld[cell];
++    rhsV += (1 - gamma) * aPV * vOld[cell];
++    if (beta > 0) {
++        rhsU += simpleMomentumHistorySource(beta, aPU, stepU[cell]);
++        rhsV += simpleMomentumHistorySource(beta, aPV, stepV[cell]);
++    }
+     csrValU[diagSlot[cell]] = aPU;
+     csrValV[diagSlot[cell]] = aPV;
+     // one aP per cell for d = vol / aP (Rhie-Chow, pressure correction): the diagonal the full domain would have
+     // here (the mirror face as an interior face), so that a half domain gives exactly the full domain's answer
+-    aPout[cell] = (aP + symAll) / alphaU;
++    aPout[cell] = (aP + symAll) / gamma;
+     bu[cell] = rhsU;
+     bv[cell] = rhsV;
+ }
+ 
+-static __global__ void computeFlux(Dev m, double rho, double alphaU, const double *u,
++static __global__ void computeFlux(Dev m, double rho, double alphaU, double beta, const double *u,
+                                    const double *v,                        // just solved
+                                    const double *uOld, const double *vOld, // velocity before this iteration
+                                    const double *p, const double *dpdx, const double *dpdy,
+                                    const double *aP, // aPout from the momentum kernel
++                                   const double *stepU, const double *stepV, double *stepF,
+                                    double *F) {      // in: corrected flux of the last iteration; out: F*
+     int cell = blockIdx.x * blockDim.x + threadIdx.x;
+     if (cell >= m.n)
+@@ -127,13 +136,24 @@ static __global__ void computeFlux(Dev m, double rho, double alphaU, const doubl
+                dotting the averaged gradient with S instead would leave -grad p . T on non-orthogonal faces. */
+             double k = areaSq / (m.Sx[face] * dx + m.Sy[face] * dy);
+             double rc = df * k * ((p[nbrCell] - p[cell]) - (gxf * dx + gyf * dy));
+-            /* Majumdar: keep (1 - alphaU) of last iteration's departure of F from the averaged velocity.
+-               rc is proportional to alphaU (df = vol / aP with aP relaxed, i.e. divided by alphaU). At
+-               convergence (F = Fold, u = uOld) this gives F = rho (uf . S - rc / alphaU), and rc / alphaU uses
+-               the unrelaxed aP, so the converged answer does not depend on alphaU. */
++            /* Match the implicit cell equation at the face: Majumdar uses gamma,
++               plus beta times the old face-step / interpolated-cell-step mismatch.
++               At a fixed point both step histories vanish and rc/gamma uses the unrelaxed diagonal. */
+             double ufOld = 0.5 * (uOld[cell] + uOld[nbrCell]), vfOld = 0.5 * (vOld[cell] + vOld[nbrCell]);
+-            double memory = (1 - alphaU) * (F[face] - rho * (ufOld * m.Sx[face] + vfOld * m.Sy[face]));
++            double gamma = simpleMomentumImplicitAlpha(alphaU, beta), oldFlux = F[face];
++            double oldInterpolatedFlux = rho * (ufOld * m.Sx[face] + vfOld * m.Sy[face]);
++            double memory;
++            if (beta > 0) {
++                double su = 0.5 * (stepU[cell] + stepU[nbrCell]);
++                double sv = 0.5 * (stepV[cell] + stepV[nbrCell]);
++                memory = simpleMomentumFluxMemory(gamma, beta, oldFlux, oldInterpolatedFlux,
++                                                  stepF[face], rho * (su * m.Sx[face] + sv * m.Sy[face]));
++            } else {
++                memory = (1 - alphaU) * (oldFlux - oldInterpolatedFlux); /* preserve the beta=0 path */
++            }
+             F[face] = rho * (uf * m.Sx[face] + vf * m.Sy[face] - rc) + memory;
++            if (beta > 0)
++                stepF[face] = F[face] - oldFlux; /* predictor step, before pressure projection */
+         } else {
+             int patchId = m.patch[face];
+ 
+@@ -192,17 +212,15 @@ assemblePressureCorrection(Dev m, double rho, const double *F, // fluxes from co
+     b[cell] = rhs;
+ }
+ 
+-/* History stores the actual relaxed step (alpha * V), not V: alpha is already
+-   included in the SIMPLE candidate. Do not multiply by alpha a second time. */
+-static __global__ void momentumPredictor(int n, double beta, const double *uOld, const double *vOld,
++/* Record the solved predictor step, without blending or modifying u/v. Run only
++   after computeFlux has consumed the previous cell-step history. */
++static __global__ void recordMomentumStep(int n, const double *uOld, const double *vOld,
+                                          double *u, double *v, double *stepU, double *stepV) {
+     int cell = blockIdx.x * blockDim.x + threadIdx.x;
+     if (cell >= n)
+         return;
+-    stepU[cell] = simpleMomentumStep(beta, stepU[cell], u[cell] - uOld[cell]);
+-    stepV[cell] = simpleMomentumStep(beta, stepV[cell], v[cell] - vOld[cell]);
+-    u[cell] = uOld[cell] + stepU[cell];
+-    v[cell] = vOld[cell] + stepV[cell];
++    stepU[cell] = u[cell] - uOld[cell];
++    stepV[cell] = v[cell] - vOld[cell];
+ }
+ 
+ static __global__ void correct(Dev m, double rho, double alphaP, double beta, double *stepP,
+@@ -326,7 +344,7 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc,
+     /* fields (start at 0), per-cell work arrays, per-face fluxes */
+     double *u = ALLOC_D(n), *v = ALLOC_D(n), *p = ALLOC_D(n);
+     double *uOld = ALLOC_D(n), *vOld = ALLOC_D(n), *pOld = ALLOC_D(n);
+-    /* ALLOC_D zeroes storage: first history update is (1 - beta) times the candidate step. */
++    /* Zero initial predictor-step histories: no inertial source on the first iteration. */
+     double *stepU = c->momentumBeta > 0 ? ALLOC_D(n) : nullptr;
+     double *stepV = c->momentumBeta > 0 ? ALLOC_D(n) : nullptr;
+     double *stepP = c->momentumBeta > 0 ? ALLOC_D(n) : nullptr;
+@@ -337,6 +355,7 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc,
+     /* one flux per cell-face entry (not per matrix entry: a mesh can have more boundary faces than cells);
+        0 on the first iteration (no aPu yet for Rhie-Chow), afterwards from correct() */
+     double *F = ALLOC_D(m->off[n]);
++    double *stepF = c->momentumBeta > 0 ? ALLOC_D(m->off[n]) : nullptr;
+ 
+     /* three solvers on the same sparsity pattern, one per matrix: u and v (their diagonals differ next to a
+        symmetry plane) and p'. All three use Jacobi preconditioning */
+@@ -367,7 +386,8 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc,
+         launchGrad(&dP, p, dpdx, dpdy);
+ 
+         /* 2-3. momentum: one sparsity pattern and the same off-diagonals for u and v */
+-        assembleMomentum<<<blocks(n), TPB>>>(dU, c->mu, c->rho, c->alphaU, F, dpdx, dpdy, uOld, vOld, A.nbrSlot,
++        assembleMomentum<<<blocks(n), TPB>>>(dU, c->mu, c->rho, c->alphaU, c->momentumBeta,
++                                             F, dpdx, dpdy, uOld, vOld, stepU, stepV, A.nbrSlot,
+                                              A.diagSlot, valU, valV, aPu, bu, bv);
+         CK_LAUNCH();
+         /* non-orthogonal part of the viscous flux, mu T . grad u (zero on orthogonal meshes), from the
+@@ -388,15 +408,15 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc,
+         missedMom += !(rel <= tolU);
+         innerV += linearSolveBiCGStab(Lv, bv, v, tolV, c->maxIter, &rel);
+         missedMom += !(rel <= tolV);
++        /* 4. face fluxes F* (Rhie-Chow) */
++        computeFlux<<<blocks(n), TPB>>>(dU, c->rho, c->alphaU, c->momentumBeta, u, v, uOld, vOld,
++                                        p, dpdx, dpdy, aPu, stepU, stepV, stepF, F);
++        CK_LAUNCH();
+         if (c->momentumBeta > 0) {
+-            momentumPredictor<<<blocks(n), TPB>>>(n, c->momentumBeta, uOld, vOld, u, v, stepU, stepV);
++            recordMomentumStep<<<blocks(n), TPB>>>(n, uOld, vOld, u, v, stepU, stepV);
+             CK_LAUNCH();
+         }
+ 
+-        /* 4. face fluxes F* (Rhie-Chow) */
+-        computeFlux<<<blocks(n), TPB>>>(dU, c->rho, c->alphaU, u, v, uOld, vOld, p, dpdx, dpdy, aPu, F);
+-        CK_LAUNCH();
+-
+         /* 5. pressure correction: symmetric, CG (Jacobi), p' from 0 */
+         assemblePressureCorrection<<<blocks(n), TPB>>>(dC, c->rho, F, aPu, A.nbrSlot, A.diagSlot, pinCell, valP, bp);
+         CK_LAUNCH();
+@@ -434,16 +454,17 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc,
+         correct<<<blocks(n), TPB>>>(dC, c->rho, c->alphaP, c->momentumBeta, stepP, aPu, pc, gpcx, gpcy, F, u, v, p);
+         CK_LAUNCH();
+ 
+-        /* 7. convergence: the scaled residuals decide; the relative changes
+-           are only printed (they look converged when the loose inner solves
+-           stop doing work) */
++        /* 7. Momentum additionally requires small field changes: its inertial
++           source can temporarily cancel a physical defect before a fixed point. */
+         du = linearRelDiff(Lu, u, uOld);
+         dv = linearRelDiff(Lu, v, vOld);
+         dp = linearRelDiff(Lu, p, pOld);
+         if (it == 1 || it % 50 == 0)
+             printf("SIMPLE iter %5d  res u %.3e  v %.3e  mass %.3e  |  change u %.3e  v %.3e  p %.3e\n", it, scU, scV,
+                    scM, du, dv, dp);
+-        if (it > 5 && fmax(scM, fmax(scU, scV)) < c->outerTol)
++        int smallMomentumUpdate = c->momentumBeta == 0 ||
++                                  (du < c->outerTol && dv < c->outerTol && dp < c->outerTol);
++        if (it > 5 && fmax(scM, fmax(scU, scV)) < c->outerTol && smallMomentumUpdate)
+             break;
+     }
+     if (it > c->outerIter)
+@@ -472,7 +493,7 @@ extern "C" void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc,
+     if (amg)
+         amgDestroy(amg);
+     const void *toFree[] = {u,  v,    p,    uOld, vOld, pOld, dpdx, dpdy, aPu,  bu,   bv,  bp,
+-                            pc, gpcx, gpcy, gux,  guy,  gvx,  gvy,  F,    valU, valV, valP, stepU, stepV, stepP};
++                            pc, gpcx, gpcy, gux,  guy,  gvx,  gvy,  F,    valU, valV, valP, stepU, stepV, stepP, stepF};
+     for (size_t i = 0; i < sizeof toFree / sizeof toFree[0]; ++i)
+         cudaFree((void *)toFree[i]);
+     csrDestroy(&A);

@@ -1,0 +1,67 @@
+== diffusion
+diffusion/poisson                      PASS poisson: error 1.612e-05 (tol 0.0001)
+diffusion/gradient                     PASS linear: error 2.084e-04 (tol 0.001)
+diffusion/skewed                       PASS linear: error 5.874e-08 (tol 1e-06)
+order-diffusion    PASS error ratio 4.00 (expected 3.6..4.4; errors 2.582e-04 -> 6.461e-05)
+nonorth-unconverged    PASS warned as expected
+nonorth-tolerance      PASS linear: error 7.671e-07 (tol 1e-05)  (stopped after 18 of 101 passes)
+== convection-diffusion
+convection_diffusion/basic             PASS convection: error 1.994e+00 (tol 2.5)  monotone=True bounded=True y-spread=5.3e-10
+convection_diffusion/inflow_gradient   PASS convection_gradient: error 3.154e+00 (tol 4)  monotone=True bounded=True y-spread=2.3e-10
+convection_diffusion/diagonal_triangles PASS convection: error 2.881e+00 (tol 3.5)  bounded=True
+convection_diffusion/high_pe           PASS convection: error 2.036e+01 (tol 25)  monotone=True bounded=True y-spread=1.0e-10
+convection_diffusion/source            PASS convection_source: error 3.491e-02 (tol 0.045)  y-spread=1.7e-12
+order-upwind       PASS error ratio 1.84 (expected 1.6..2.2; errors 3.669e+00 -> 1.994e+00)
+== SIMPLE
+PASS momentum: implicit coupled equations, history source, matching face history, beta=0 and pressure EMA
+implicit momentum first step, cg beta 0.25: PASS same: error 1.388e-17 (tol 1e-12)  U 0.0e+00 p 1.4e-17
+implicit momentum first step, cg beta 0.5: PASS same: error 0.000e+00 (tol 1e-12)  U 0.0e+00 p 0.0e+00
+implicit momentum first step, amg beta 0.25: PASS same: error 1.110e-16 (tol 1e-12)  U 0.0e+00 p 1.1e-16
+implicit momentum first step, amg beta 0.5: PASS same: error 0.000e+00 (tol 1e-12)  U 0.0e+00 p 0.0e+00
+implicit half-channel beta 0.25, outerTolerance 1e-9: PASS same: error 3.722e-07 (tol 1e-06)  U 1.8e-08 p 3.7e-07
+simple/cavity                          PASS cavity: error 3.830e-02 (tol 0.05)  u 0.037 v 0.038; min u -0.176 (Ghia -0.211), v 0.156 / -0.215 (0.175 / -0.245)
+simple/channel                         PASS channel: error 1.634e-02 (tol 0.02)  u 1.63e-02 v 1.16e-02 dp/dx -12.0559 (-12)
+simple/channel_half                    PASS channel: error 3.825e-03 (tol 0.01)  u 3.82e-03 v 2.06e-03 dp/dx -12.0185 (-12)
+cavity alphaU 0.5 = 0.7                PASS same: error 1.162e-08 (tol 1e-06)  U 1.2e-08 p 4.2e-09
+cavity momentumBeta 0 = default        PASS same: error 0.000e+00 (tol 1e-12)  U 0.0e+00 p 0.0e+00
+cavity momentumBeta 0.5 = default      PASS same: error 1.357e-07 (tol 1e-06)  U 1.4e-07 p 3.3e-08
+explicit selector = default            PASS same: error 0.000e+00 (tol 1e-12)  U 0.0e+00 p 0.0e+00
+implicit beta 0 = vanilla              PASS same: error 1.294e-11 (tol 1e-10)  U 1.3e-11 p 8.3e-12
+implicit beta 0.25 = vanilla           PASS same: error 7.565e-09 (tol 1e-06)  U 7.6e-09 p 5.2e-09
+cavity pSolver amg = cg                PASS same: error 3.063e-08 (tol 1e-05)  U 3.1e-08 p 8.0e-09
+implicit beta 0.25 AMG = vanilla       PASS same: error 6.617e-09 (tol 1e-06)  U 6.6e-09 p 5.1e-09
+simple/flat_plate                      PASS blasius: error 1.060e-01 (tol 0.15)
+    x =  3.0: delta* 0.2665 (Blasius 0.2981)  Cf 0.03971 (Blasius 0.03834)
+    x =  6.0: delta* 0.4094 (Blasius 0.4215)  Cf 0.02740 (Blasius 0.02711)
+    x = 10.0: delta* 0.5384 (Blasius 0.5442)  Cf 0.02140 (Blasius 0.02100)
+order-simple       PASS error ratio 2.06 (expected 1.6..2.5; errors 3.830e-02 -> 1.863e-02)
+simple-diverged        PASS rejected as expected
+implicit beta 0.5 divergence PASS rejected as expected
+bad momentumForm       PASS rejected as expected
+missing momentumForm   PASS rejected as expected
+form needs SIMPLE      PASS rejected as expected
+momentumBeta -0.1      PASS rejected as expected
+momentumBeta 1         PASS rejected as expected
+momentumBeta nan       PASS rejected as expected
+momentumBeta inf       PASS rejected as expected
+== linear solvers (unit tests)
+cg                   PASS iterations 80, reported residual 2.449e-13, true residual 2.445e-13
+cg-jacobi            PASS iterations 200, reported residual 8.594e-13, true residual 8.592e-13
+bicgstab-jacobi      PASS iterations 98, reported residual 9.322e-13, true residual 9.321e-13
+bicgstab-ilu         PASS iterations 20, reported residual 3.417e-14, true residual 3.417e-14
+bicgstab-breakdown   PASS iterations 2, reported residual 7.479e-16, true residual 7.479e-16
+refactorize          PASS iterations 31, reported residual 5.858e-14, true residual 5.853e-14
+== invalid input
+bad-solver             PASS rejected as expected
+no-fixed-value         PASS rejected as expected
+gamma-zero             PASS rejected as expected
+flow-patch-scalar      PASS rejected as expected
+outlet-one-gradient    PASS rejected as expected
+scalar-patch-flow      PASS rejected as expected
+symmetry-value         PASS rejected as expected
+simple-nonorth         PASS rejected as expected
+ptol-one               PASS rejected as expected
+ptol-scalar            PASS rejected as expected
+psolver-bad            PASS rejected as expected
+mesh-inverted          PASS error as expected
+all tests passed

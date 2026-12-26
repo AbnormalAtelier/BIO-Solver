@@ -9,6 +9,9 @@ extern "C" {
    bc: velocity and pressure BC per mesh patch, from resolveFlowBCs.
    u, v, p must each hold m->nCells doubles. */
 void solveSimpleGPU(const Mesh *m, const Case *c, const FlowBCs *bc, double *u, double *v, double *p);
+/* Named implementations; solveSimpleGPU dispatches using Case.momentumForm. */
+void solveSimpleExplicitGPU(const Mesh *m, const Case *c, const FlowBCs *bc, double *u, double *v, double *p);
+void solveSimpleImplicitGPU(const Mesh *m, const Case *c, const FlowBCs *bc, double *u, double *v, double *p);
 #ifdef __cplusplus
 }
 #endif

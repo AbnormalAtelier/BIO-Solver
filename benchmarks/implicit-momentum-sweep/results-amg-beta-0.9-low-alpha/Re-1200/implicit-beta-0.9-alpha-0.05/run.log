@@ -1,0 +1,20 @@
+error: SIMPLE diverged at iteration 378: residuals u 9.914e+05 v 1.644e+06 mass 2.875e+03 (limit 1e+06); lower alphaU and alphaP. No result is written
+mesh: 33600 cells, 34001 nodes, patches: upstream(80 faces) bottom(200 faces) right(120 faces) top(280 faces) left(120 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  upstream   symmetry U.n = 0, no shear, p zeroGradient
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      outlet   dU/dn = (0, 0), p = 0
+  top        outlet   dU/dn = (0, 0), p = 0
+  left       inlet    U = (0.1, 0), p zeroGradient
+AMGX version 2.5.0
+Built on Dec 16 2026, 02:59:55
+Compiled with CUDA Runtime 13.0, using CUDA driver 13.2
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 4.349e+00  v 4.525e+00  mass 8.720e-02  |  change u 3.147e-03  v 3.682e-03  p 3.058e-02
+SIMPLE iter   100  res u 1.980e+01  v 2.070e+01  mass 5.624e-01  |  change u 4.210e-03  v 5.729e-03  p 3.379e-01
+SIMPLE iter   150  res u 8.963e+00  v 9.467e+00  mass 9.538e-01  |  change u 3.603e-02  v 7.058e-02  p 1.665e-01
+SIMPLE iter   200  res u 1.322e+02  v 1.391e+02  mass 4.329e+00  |  change u 4.737e-02  v 4.232e-02  p 4.267e-02
+SIMPLE iter   250  res u 3.977e+02  v 3.961e+02  mass 1.042e+01  |  change u 5.706e-02  v 4.519e-02  p 1.396e+00
+SIMPLE iter   300  res u 4.503e+02  v 4.893e+02  mass 3.269e+01  |  change u 5.428e-02  v 5.352e-02  p 7.575e-02
+SIMPLE iter   350  res u 6.137e+03  v 5.155e+03  mass 9.858e+01  |  change u 5.561e-02  v 9.788e-02  p 1.533e-01
+SIMPLE work: outer 378 inner_u 384 inner_v 389 inner_p 13367 inner_total 14140

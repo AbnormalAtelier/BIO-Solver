@@ -1,0 +1,18 @@
+error: SIMPLE diverged at iteration 279: residuals u 1.345e+06 v 1.019e+06 mass 6.166e+03 (limit 1e+06); lower alphaU and alphaP. No result is written
+mesh: 33600 cells, 34001 nodes, patches: upstream(80 faces) bottom(200 faces) right(120 faces) top(280 faces) left(120 faces)
+mesh quality: non-orthogonality max 0.0 deg, mean 0.0 deg
+  upstream   symmetry U.n = 0, no shear, p zeroGradient
+  bottom     wall     U = (0, 0), p zeroGradient
+  right      outlet   dU/dn = (0, 0), p = 0
+  top        outlet   dU/dn = (0, 0), p = 0
+  left       inlet    U = (4.16667, 0), p zeroGradient
+AMGX version 2.5.0
+Built on Dec 16 2026, 02:59:55
+Compiled with CUDA Runtime 13.0, using CUDA driver 13.2
+SIMPLE iter     1  res u 1.000e+00  v 0.000e+00  mass 1.000e+00  |  change u 1.000e+00  v 1.000e+00  p 1.000e+00
+SIMPLE iter    50  res u 3.214e+00  v 3.392e+00  mass 6.708e-02  |  change u 4.349e-03  v 5.493e-03  p 3.764e-02
+SIMPLE iter   100  res u 1.307e+01  v 1.246e+01  mass 3.002e-01  |  change u 4.153e-03  v 5.120e-03  p 2.834e-01
+SIMPLE iter   150  res u 1.350e+01  v 9.607e+00  mass 5.629e-01  |  change u 1.050e-02  v 9.137e-03  p 1.774e-01
+SIMPLE iter   200  res u 7.911e+01  v 7.933e+01  mass 1.867e+00  |  change u 4.961e-02  v 2.865e-02  p 3.296e-02
+SIMPLE iter   250  res u 2.688e+02  v 2.596e+02  mass 1.518e+01  |  change u 1.824e-01  v 1.338e-01  p 9.401e-01
+SIMPLE work: outer 279 inner_u 295 inner_v 291 inner_p 23558 inner_total 24144

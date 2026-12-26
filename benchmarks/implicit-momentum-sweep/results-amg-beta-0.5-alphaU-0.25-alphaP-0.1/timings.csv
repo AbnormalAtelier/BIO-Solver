@@ -1,0 +1,9 @@
+Re_L,inlet_speed,method,beta,alphaU,alphaP,pressure_solver,wall_seconds,outer,inner_u,inner_v,inner_p,inner_total,status,measurement
+1200,0.099999999999999992,main,0,0.7,0.3,amg,86.39,14097,16098,42958,116130,175186,converged,reused_baseline
+1200,0.099999999999999992,implicit-beta-0.5-alphaU-0.25-alphaP-0.1,0.5,0.25,0.1,amg,187.19,30000,30009,30023,261471,321503,iteration_limit,new_run
+50000,4.166666666666667,main,0,0.7,0.3,amg,30.65,3267,11753,17931,44471,74155,converged,reused_baseline
+50000,4.166666666666667,implicit-beta-0.5-alphaU-0.25-alphaP-0.1,0.5,0.25,0.1,amg,192.23,22528,22551,22691,303057,348299,converged,new_run
+100000,8.3333333333333339,main,0,0.7,0.3,amg,27.62,2494,9835,13782,42212,65829,converged,reused_baseline
+100000,8.3333333333333339,implicit-beta-0.5-alphaU-0.25-alphaP-0.1,0.5,0.25,0.1,amg,168.82,17255,17643,17881,280384,315908,converged,new_run
+250000,20.833333333333332,main,0,0.7,0.3,amg,36.58,1714,8245,9727,64219,82191,converged_with_warnings,reused_baseline
+250000,20.833333333333332,implicit-beta-0.5-alphaU-0.25-alphaP-0.1,0.5,0.25,0.1,amg,196.44,12678,15485,16928,348531,380944,converged_with_warnings,new_run

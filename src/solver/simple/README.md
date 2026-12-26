@@ -7,6 +7,17 @@ the sign conventions shared with the other solvers are in [../README.md](../READ
 The Re = 100 lid-driven cavity (`tests/simple/cavity`) converges in 186 iterations and is checked against
 Ghia et al. (1982) by the tests.
 
+## Named implementations
+
+- `simple_explicit.cu`: post-solve velocity-update blending.
+- `simple_implicit.cu`: velocity-history source inside the momentum matrix.
+- `simple.c`: public `solveSimpleGPU` dispatcher.
+
+`momentumForm explicit` is the default. Use `momentumForm implicit` to select
+the implicit file. Both accept `momentumBeta`, `alphaU`, `alphaP`, and either
+CG/Jacobi or AmgX pressure solves. Both return ordinary SIMPLE at beta zero.
+These names distinguish momentum-history placement, not time integration.
+
 ## Outer iteration
 1. pressure gradient `dpdx, dpdy` from `p` (`launchGrad` with the pressure BCs)
 2. `assembleMomentum`: the u and v matrices (same off-diagonals) and right-hand sides; `gradVelocity` and `launchRhs` add the
@@ -27,7 +38,9 @@ scalars and CUDA graphs, `pTolerance 0.1`, GPU-side BiCGStab scalars; see [../RE
 and below) it takes about 12.5 s.
 `F` starts at 0 (there is no `aP` for Rhie-Chow before the first momentum assembly).
 
-## Optional momentum relaxation
+## Explicit momentum relaxation
+
+This section describes `momentumForm explicit` in `simple_explicit.cu`.
 
 `momentumBeta` (default 0, range \(0 \leq \beta < 1\)) adds an exponential moving
 average of updates, with zero initial history. For a relaxed SIMPLE candidate
@@ -45,13 +58,42 @@ skips history allocation and the predictor kernel, preserving the original path.
 Large beta is not guaranteed to accelerate or stabilize SIMPLE; benchmark it for
 the chosen case rather than assuming gradient-descent convergence properties.
 
+## Implicit momentum relaxation
+
+`momentumForm implicit` selects `simple_implicit.cu`. With unrelaxed diagonal
+\(A_P\), previous predictor increment \(W^k\), and
+\(\gamma=\alpha_U(1-\beta)\), its velocity equation is
+\[
+\frac{A_P}{\gamma}u_P^*+\sum_N A_{PN}u_N^*
+=b_P+(1-\gamma)\frac{A_P}{\gamma}u_P^k
+ +\beta\frac{A_P}{\gamma}W_P^k.
+\]
+The solved neighbour values are implicit; no post-solve velocity blending is
+performed. The v equation is analogous, including its symmetry diagonal.
+`aPout` uses the same gamma. After the flux calculation consumes old history,
+the new predictor increment \(W^{k+1}=u^*-u^k\) is recorded.
+
+Face fluxes use Majumdar's coefficient \(1-\gamma\) and the matching extra term
+\[
+\beta\left(Q_f^k-\rho\,\overline{\mathbf W^k}\cdot\mathbf S_f\right),
+\]
+where \(Q_f^k\) is the previous predicted-flux increment, before pressure
+projection. All histories start at zero. Pressure retains the same explicit
+momentum EMA as in the explicit file; pressure-correction velocity and flux
+projections remain full-strength.
+
+This experimental formulation is not guaranteed stable. The saved sweeps in
+the root README document both its failures and the cases that converged slowly.
+
 ## Convergence
 Three scaled residuals, each a sum of `|row residual|` over the cells divided by its largest value
 in the first 5 iterations: u and v momentum (`b - A u` before the solve, `linearResidual`; at a steady state
 `u = u_old`, so relaxation drops out) and mass (the continuity error of `F*`, the pressure-correction rhs,
 `linearSumAbs`). The loop stops when all three are below `outerTolerance`, and stops with an error (diverged, no
 result written) as soon as one of them is above 1e6 or not finite. The relative change of u, v, p per
-iteration is printed too, but does not decide: it is small when the loop has stalled as well.
+iteration is printed too. It is diagnostic for the explicit file; the implicit
+file additionally requires small relative u/v/p changes with beta enabled,
+because its inertial source can temporarily cancel a defect before a fixed point.
 
 The final `SIMPLE work` line reports outer iterations and cumulative inner
 iteration counts for u, v and pressure, plus their sum. Counts are the Krylov

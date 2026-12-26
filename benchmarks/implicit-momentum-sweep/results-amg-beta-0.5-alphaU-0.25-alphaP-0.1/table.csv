@@ -1,0 +1,9 @@
+Re,method,convergence_status,wall_clock_seconds,outer,total_inner,inner_u,inner_v,pressure_PCG
+1200,main,converged,86.39,14097,175186,16098,42958,116130
+1200,implicit-beta-0.5-alphaU-0.25-alphaP-0.1,iteration_limit,187.19,30000,321503,30009,30023,261471
+50000,main,converged,30.65,3267,74155,11753,17931,44471
+50000,implicit-beta-0.5-alphaU-0.25-alphaP-0.1,converged,192.23,22528,348299,22551,22691,303057
+100000,main,converged,27.62,2494,65829,9835,13782,42212
+100000,implicit-beta-0.5-alphaU-0.25-alphaP-0.1,converged,168.82,17255,315908,17643,17881,280384
+250000,main,converged_with_warnings,36.58,1714,82191,8245,9727,64219
+250000,implicit-beta-0.5-alphaU-0.25-alphaP-0.1,converged_with_warnings,196.44,12678,380944,15485,16928,348531

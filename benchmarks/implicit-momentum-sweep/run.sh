@@ -3,7 +3,7 @@
 # Usage: bash benchmarks/implicit-momentum-sweep/run.sh /path/to/instrumented-main/fvm [amg|cg]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-if ! grep -q 'static __global__ void recordMomentumStep' src/solver/simple/simple.cu; then
+if ! grep -q 'static __global__ void recordMomentumStep' src/solver/simple/simple_implicit.cu; then
     echo "This benchmark requires the implicit momentum source and its built executable, not post-solve momentum." >&2
     exit 2
 fi
@@ -21,7 +21,9 @@ fi
 mkdir -p "$out"
 git rev-parse main > "$out/main.commit"
 git rev-parse HEAD > "$out/implicit-base.commit"
-git diff -- src/solver/simple/simple.cu src/solver/simple/momentum.h src/io/case.h \
+git diff HEAD -- src/solver/simple/simple.c src/solver/simple/simple_explicit.cu \
+    src/solver/simple/simple_implicit.cu src/solver/simple/simple.h \
+    src/solver/simple/momentum.h src/io/case.h src/io/case.c \
     > "$out/implicit-implementation.patch"
 printf 'Re_L,inlet_speed,method,pressure_solver,wall_seconds,outer,inner_u,inner_v,inner_p,inner_total,status\n' \
     > "$out/timings.csv"
@@ -35,7 +37,7 @@ for name in main implicit-beta-0.25; do
     exe="$main"
     if [[ $name != main ]]; then
         exe="$PWD/fvm"
-        printf 'momentumBeta 0.25\n' >> "$file.txt"
+        printf 'momentumForm implicit\nmomentumBeta 0.25\n' >> "$file.txt"
     fi
     "$exe" "$file.txt" > "$file.log" 2>&1
     if grep -q 'warning:\|error:' "$file.log" || ! grep -q '^SIMPLE converged' "$file.log"; then
@@ -61,7 +63,7 @@ for reynolds in 1200 50000 100000 250000; do
         exe="$main"
         if [[ $name != main ]]; then
             exe="$PWD/fvm"
-            printf 'momentumBeta 0.25\n' >> "$dir/case.txt"
+            printf 'momentumForm implicit\nmomentumBeta 0.25\n' >> "$dir/case.txt"
         fi
         code=0
         /usr/bin/time -f '%e' -o "$dir/time.txt" \

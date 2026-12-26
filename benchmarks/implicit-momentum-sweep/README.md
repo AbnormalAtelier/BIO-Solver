@@ -22,6 +22,19 @@ is negative for this momentum formulation at the tested settings; retain
 ordinary under-relaxation as the baseline. This is not a claim that every
 possible momentum formulation or tuning is impossible.
 
+The subsequent [beta-0.9 / low-alpha sweep](LOW-ALPHA.md), retaining the saved
+main results and setting both alphaU and alphaP to 0.1 or 0.05, diverged in
+all eight new configurations. Smaller alpha delayed divergence but did not
+restore stability.
+At [beta 0.5 with the same low alpha settings](LOW-ALPHA-BETA-0.5.md), none of
+the eight new runs diverged, but every run hit the 30,000-iteration cap above
+the residual tolerance and took longer than the reused vanilla baseline.
+This is nonconvergence within the cap, not evidence of inevitable divergence.
+At [alphaU 0.25 / alphaP 0.1 / beta 0.5](ALPHAU-0.25-ALPHAP-0.1-BETA-0.5.md),
+the three higher-Reynolds runs reached outer convergence (one with an inner
+warning), but required 5.37–6.27 times the saved vanilla wall times. Re 1,200
+still hit the iteration cap.
+
 Compare main (`b5811c6`, with passive inner-iteration counters) against the
 implicit velocity momentum formulation at beta 0.25. This is **not** the
 post-solve blending method measured in the earlier momentum reports.
@@ -118,12 +131,14 @@ Build instrumented main separately using the same AmgX installation and the
 original main sources apart from the passive counters in `main-counters.patch`.
 The implicit executable is the working-tree `./fvm`, built from tracked source
 files to avoid unrelated unfinished untracked linear-solver modules.
-The `momentum-relaxation` branch retains the earlier post-solve implementation;
-these reports do not replace its solver with the implicit method.
-To reproduce the implicit run, use the implicit source or apply the saved
-`results-amg/implicit-implementation.patch` to a separate checkout of
-`results-amg/implicit-base.commit` before building. The run script refuses
-to run against the old post-solve source.
+The branch now retains both `simple_explicit.cu` and `simple_implicit.cu`,
+selected with `momentumForm explicit` (default) or `momentumForm implicit`.
+The current implicit sweep scripts add the selector automatically.
+Archived case files and source patches are preserved from the original
+single-file experiments. Add the selector when rerunning an archived implicit
+case on the new build, or apply the saved implementation patch to a separate
+checkout of `results-amg/implicit-base.commit` to reconstruct the old layout.
+No stored measurements were rerun or re-labelled by the file split.
 
 ```sh
 bash benchmarks/implicit-momentum-sweep/run.sh /path/to/instrumented-main/fvm amg

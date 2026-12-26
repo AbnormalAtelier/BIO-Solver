@@ -1,0 +1,4 @@
+FAIL blasius: error 1.782e-01 (tol 0.15)
+    x =  3.0: delta* 0.0379 (Blasius 0.0462)  Cf 0.00597 (Blasius 0.00594)
+    x =  6.0: delta* 0.0586 (Blasius 0.0653)  Cf 0.00423 (Blasius 0.00420)
+    x = 10.0: delta* 0.0786 (Blasius 0.0843)  Cf 0.00327 (Blasius 0.00325)
